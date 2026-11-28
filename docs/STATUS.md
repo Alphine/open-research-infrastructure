@@ -2,14 +2,14 @@
 
 Next: decide the two open findings. T1-T9 built, final review done. 0.1 is NOT done: see §7 below.
 
-## Spec §7 evidence (2026-11-28, Windows, Python 3.13 only)
-- Journeys A and C e2e: pass (`tests/e2e/test_journey_{a,c}.py`). **Not met:** Linux, macOS, 3.11, CI.
+## Spec §7 evidence (2026-11-28)
+- Journeys A and C e2e pass in CI: Linux, macOS, Windows, Python 3.11 and 3.x (run 46153096820, `e376722`).
 - Every issue code and exit code has a test: each of 17 codes appears in `tests/`; exits 0,1,2,3,5 asserted.
 - Socket / project-import test: `tests/e2e/test_isolation.py`, with two controls that prove it notices.
 - README: commands, limits, single writer, not tamper-proof. Its examples were run via `python -m ori`.
-- `check.py` 4 gates PASS; pytest 1256 passed, 7 skipped.
+- `check.py` 4 gates PASS; locally pytest 1257 passed, 7 skipped.
 - 100 MB, 10 columns: 13.7 s, 15.9 s with unique key (Ryzen 5 PRO 5650U). SDD target < 10 s is missed.
-- Not verified: `pip install .`, wheel build.
+- Wheel builds in CI. Not verified: installing that wheel or `pip install .`.
 
 ## Open
 - Important: a UNC path in a manifest is opened (can send Windows credentials). Undecided.
@@ -18,7 +18,8 @@ Next: decide the two open findings. T1-T9 built, final review done. 0.1 is NOT d
 - Fixed: slow corrupt `external.jsonl`; `latest` when all runs are corrupt; sdist excludes agent folders (not built).
 - ID/key memory grows about 110 B per row.
 - User to confirm the build agents' "Rulings" (`.superpowers/sdd/task-*-report.md`, local only).
-- Git on `main`; not pushed yet, so CI has not run. Before publishing: enable GitHub private vulnerability reporting.
+- Public: github.com/Alphine/open-research-infrastructure. GitHub private vulnerability reporting still to be
+  enabled.
 - Ruff excludes `*.md`, and scans the snapshot copies under `.superpowers/`.
 
 ## Machine constraints

@@ -4,7 +4,8 @@ Check your submission files, record what produced each score, and compare runs
 without fooling yourself. Local, file-based, no account.
 
 **Status:** 0.1, not yet released. It validates CSV files and records runs and external scores.
-Comparing runs and reports are not in 0.1. Tested so far on Windows with Python 3.13 only.
+Comparing runs and reports are not in 0.1. CI tests Python 3.11 and the newest 3.x on Linux, macOS,
+and Windows.
 
 ORI needs Python 3.11 or newer. It makes no network requests of its own and never imports your project
 code. A path to a network share, written in a manifest or given as an argument, is opened like any other
