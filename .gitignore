@@ -1,0 +1,15 @@
+.venv/
+.superpowers/
+__pycache__/
+*.py[cod]
+.coverage
+.coverage.*
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+*.egg-info/
+ori-runs/
+CLAUDE.local.md
+.claude/settings.local.json

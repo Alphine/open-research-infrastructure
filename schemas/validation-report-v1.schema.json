@@ -1,0 +1,128 @@
+{
+  "$defs": {
+    "Issue": {
+      "additionalProperties": false,
+      "description": "All occurrences of one code in one column.",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/IssueCode"
+        },
+        "column": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Column"
+        },
+        "count": {
+          "title": "Count",
+          "type": "integer"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "rows": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Rows",
+          "type": "array"
+        },
+        "severity": {
+          "enum": [
+            "error",
+            "warning"
+          ],
+          "title": "Severity",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "severity",
+        "column",
+        "rows",
+        "count",
+        "message"
+      ],
+      "title": "Issue",
+      "type": "object"
+    },
+    "IssueCode": {
+      "description": "Stable issue codes.",
+      "enum": [
+        "FILE_NOT_FOUND",
+        "FILE_TOO_LARGE",
+        "ENCODING_INVALID",
+        "CSV_MALFORMED",
+        "HEADER_MISSING",
+        "HEADER_DUPLICATE",
+        "COLUMN_MISSING",
+        "COLUMN_UNEXPECTED",
+        "ROW_FIELD_COUNT",
+        "NULL_NOT_ALLOWED",
+        "TYPE_INVALID",
+        "NOT_FINITE",
+        "OUT_OF_RANGE",
+        "ROW_COUNT",
+        "KEY_DUPLICATE",
+        "ID_SET_MISMATCH",
+        "ID_ORDER_MISMATCH"
+      ],
+      "title": "IssueCode",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Result of validating one file.",
+  "properties": {
+    "file": {
+      "title": "File",
+      "type": "string"
+    },
+    "issues": {
+      "items": {
+        "$ref": "#/$defs/Issue"
+      },
+      "title": "Issues",
+      "type": "array"
+    },
+    "kind": {
+      "enum": [
+        "dataset",
+        "submission"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "rows_checked": {
+      "title": "Rows Checked",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "valid": {
+      "title": "Valid",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "schema_version",
+    "kind",
+    "file",
+    "valid",
+    "rows_checked",
+    "issues"
+  ],
+  "title": "ValidationReport",
+  "type": "object"
+}

@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One line of ``external.jsonl``: values observed outside ORI, reported by the user.",
+  "properties": {
+    "annotation_id": {
+      "pattern": "^[0-9a-f]{8}$",
+      "title": "Annotation Id",
+      "type": "string"
+    },
+    "metrics": {
+      "patternProperties": {
+        "^[A-Za-z][A-Za-z0-9_.-]{0,63}$": {
+          "type": "number"
+        }
+      },
+      "title": "Metrics",
+      "type": "object"
+    },
+    "note": {
+      "anyOf": [
+        {
+          "maxLength": 2000,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Note"
+    },
+    "observed_at": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Observed At"
+    },
+    "recorded_at": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+      "title": "Recorded At",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "annotation_id",
+    "recorded_at",
+    "source",
+    "metrics",
+    "observed_at",
+    "note"
+  ],
+  "title": "Annotation",
+  "type": "object"
+}

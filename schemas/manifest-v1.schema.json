@@ -1,0 +1,427 @@
+{
+  "$defs": {
+    "ColumnSpec": {
+      "additionalProperties": false,
+      "description": "Rules for the values of one column.",
+      "properties": {
+        "allow_non_finite": {
+          "default": false,
+          "title": "Allow Non Finite",
+          "type": "boolean"
+        },
+        "max": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Max"
+        },
+        "min": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Min"
+        },
+        "nullable": {
+          "default": false,
+          "title": "Nullable",
+          "type": "boolean"
+        },
+        "type": {
+          "enum": [
+            "int",
+            "float",
+            "bool",
+            "string"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "ColumnSpec",
+      "type": "object"
+    },
+    "DatasetSpec": {
+      "additionalProperties": false,
+      "description": "One dataset file and its contract.",
+      "properties": {
+        "checksum": {
+          "default": true,
+          "title": "Checksum",
+          "type": "boolean"
+        },
+        "columns": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ColumnSpec"
+          },
+          "minProperties": 1,
+          "propertyNames": {
+            "minLength": 1
+          },
+          "title": "Columns",
+          "type": "object"
+        },
+        "delimiter": {
+          "default": ",",
+          "maxLength": 1,
+          "minLength": 1,
+          "pattern": "^[^\"\\r\\n\\x00]$",
+          "title": "Delimiter",
+          "type": "string"
+        },
+        "null_tokens": {
+          "default": [
+            ""
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Null Tokens",
+          "type": "array"
+        },
+        "path": {
+          "minLength": 1,
+          "pattern": "^[^\\x00]+$",
+          "title": "Path",
+          "type": "string"
+        },
+        "rows": {
+          "$ref": "#/$defs/RowsSpec"
+        },
+        "unique_key": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Unique Key",
+          "type": "array"
+        }
+      },
+      "required": [
+        "path",
+        "columns"
+      ],
+      "title": "DatasetSpec",
+      "type": "object"
+    },
+    "Experiment": {
+      "additionalProperties": false,
+      "description": "What ``ori run`` (not in 0.1) would execute.",
+      "properties": {
+        "entrypoint": {
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*:[A-Za-z_][A-Za-z0-9_]*$",
+          "title": "Entrypoint",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\x00-\\x20\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "seed": {
+          "title": "Seed",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "entrypoint"
+      ],
+      "title": "Experiment",
+      "type": "object"
+    },
+    "MetricSpec": {
+      "additionalProperties": false,
+      "description": "A declared metric.",
+      "properties": {
+        "datasets": {
+          "default": [],
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Datasets",
+          "type": "array"
+        },
+        "definition_version": {
+          "minimum": 1,
+          "title": "Definition Version",
+          "type": "integer"
+        },
+        "direction": {
+          "enum": [
+            "maximize",
+            "minimize",
+            "neutral"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "unit": {
+          "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\x00-\\x20\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "direction",
+        "unit",
+        "definition_version"
+      ],
+      "title": "MetricSpec",
+      "type": "object"
+    },
+    "Outputs": {
+      "additionalProperties": false,
+      "description": "Where ORI may write.",
+      "properties": {
+        "directory": {
+          "minLength": 1,
+          "pattern": "^[^\\x00]+$",
+          "title": "Directory",
+          "type": "string"
+        }
+      },
+      "required": [
+        "directory"
+      ],
+      "title": "Outputs",
+      "type": "object"
+    },
+    "ParameterSpec": {
+      "additionalProperties": false,
+      "description": "A declared run parameter.",
+      "properties": {
+        "default": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Default"
+        },
+        "max": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Max"
+        },
+        "min": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Min"
+        },
+        "type": {
+          "enum": [
+            "int",
+            "float",
+            "bool",
+            "string"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "default"
+      ],
+      "title": "ParameterSpec",
+      "type": "object"
+    },
+    "Project": {
+      "additionalProperties": false,
+      "description": "Project identity.",
+      "properties": {
+        "name": {
+          "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\x00-\\x20\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "Project",
+      "type": "object"
+    },
+    "RowsSpec": {
+      "additionalProperties": false,
+      "description": "Required number of data rows: ``exact``, or ``min`` and/or ``max``.",
+      "properties": {
+        "exact": {
+          "minimum": 0,
+          "title": "Exact",
+          "type": "integer"
+        },
+        "max": {
+          "minimum": 0,
+          "title": "Max",
+          "type": "integer"
+        },
+        "min": {
+          "minimum": 0,
+          "title": "Min",
+          "type": "integer"
+        }
+      },
+      "title": "RowsSpec",
+      "type": "object"
+    },
+    "SubmissionSpec": {
+      "additionalProperties": false,
+      "description": "Contract of a prediction file.",
+      "properties": {
+        "columns": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ColumnSpec"
+          },
+          "minProperties": 1,
+          "propertyNames": {
+            "minLength": 1
+          },
+          "title": "Columns",
+          "type": "object"
+        },
+        "delimiter": {
+          "default": ",",
+          "maxLength": 1,
+          "minLength": 1,
+          "pattern": "^[^\"\\r\\n\\x00]$",
+          "title": "Delimiter",
+          "type": "string"
+        },
+        "duplicate_ids": {
+          "default": "error",
+          "enum": [
+            "error",
+            "warn",
+            "allow"
+          ],
+          "title": "Duplicate Ids",
+          "type": "string"
+        },
+        "id_column": {
+          "minLength": 1,
+          "title": "Id Column",
+          "type": "string"
+        },
+        "null_tokens": {
+          "default": [
+            ""
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Null Tokens",
+          "type": "array"
+        },
+        "require_order": {
+          "default": false,
+          "title": "Require Order",
+          "type": "boolean"
+        },
+        "rows": {
+          "$ref": "#/$defs/RowsSpec"
+        }
+      },
+      "required": [
+        "id_column",
+        "columns"
+      ],
+      "title": "SubmissionSpec",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A whole ``ori.yaml``.",
+  "properties": {
+    "datasets": {
+      "additionalProperties": {
+        "$ref": "#/$defs/DatasetSpec"
+      },
+      "propertyNames": {
+        "minLength": 1
+      },
+      "title": "Datasets",
+      "type": "object"
+    },
+    "experiment": {
+      "$ref": "#/$defs/Experiment"
+    },
+    "metrics": {
+      "additionalProperties": {
+        "$ref": "#/$defs/MetricSpec"
+      },
+      "propertyNames": {
+        "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$"
+      },
+      "title": "Metrics",
+      "type": "object"
+    },
+    "outputs": {
+      "$ref": "#/$defs/Outputs"
+    },
+    "parameters": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ParameterSpec"
+      },
+      "propertyNames": {
+        "minLength": 1
+      },
+      "title": "Parameters",
+      "type": "object"
+    },
+    "project": {
+      "$ref": "#/$defs/Project"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "submission": {
+      "$ref": "#/$defs/SubmissionSpec"
+    }
+  },
+  "required": [
+    "schema_version",
+    "project"
+  ],
+  "title": "Manifest",
+  "type": "object"
+}

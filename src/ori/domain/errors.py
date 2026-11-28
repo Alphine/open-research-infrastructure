@@ -1,0 +1,26 @@
+"""Errors that ORI raises on purpose. ``cli/`` maps them to exit codes (spec section 2).
+
+Problems in validated data are not errors here; they are issues in a report.
+"""
+
+from collections.abc import Sequence
+
+
+class OriError(Exception):
+    """Base class of every expected ORI failure."""
+
+
+class InputError(OriError):
+    """Bad arguments, a missing or invalid manifest or contract, or an unknown dataset or run.
+
+    ``details`` are further lines of the message. They are kept apart so that text from a file
+    cannot pass itself off as a line of its own when printed.
+    """
+
+    def __init__(self, message: str, details: Sequence[str] = ()) -> None:
+        super().__init__("\n  ".join([message, *details]))
+        self.lines = (message, *(f"  {detail}" for detail in details))
+
+
+class RunStoreError(OriError):
+    """The run store cannot be read or written, or a record is corrupt."""

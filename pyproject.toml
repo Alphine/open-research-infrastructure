@@ -1,0 +1,52 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "open-research-infrastructure"
+dynamic = ["version"]
+description = "Validate CSV files, record runs and external scores, compare safely."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Abu Kayyisah Basyid" }]
+dependencies = ["typer>=0.26", "pydantic>=2", "pyyaml"]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-cov", "ruff", "mypy", "types-PyYAML"]
+
+[project.scripts]
+ori = "ori.cli.app:app"
+
+[tool.hatch.version]
+path = "src/ori/__init__.py"
+
+[tool.hatch.build.targets.sdist]
+# Local agent settings and working records are not part of the package.
+exclude = ["/.claude", "/.superpowers"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ori"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+# Gates cover code; ruff would otherwise reformat snippets inside docs.
+extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "S", "SIM", "PTH", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S603"]
+"scripts/check.py" = ["S603"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers --strict-config"
+filterwarnings = ["error"]

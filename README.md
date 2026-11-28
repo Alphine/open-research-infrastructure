@@ -1,0 +1,142 @@
+# Open Research Infrastructure
+
+Check your submission files, record what produced each score, and compare runs
+without fooling yourself. Local, file-based, no account.
+
+**Status:** 0.1, not yet released. It validates CSV files and records runs and external scores.
+Comparing runs and reports are not in 0.1. Tested so far on Windows with Python 3.13 only.
+
+ORI needs Python 3.11 or newer. It makes no network requests of its own and never imports your project
+code. A path to a network share, written in a manifest or given as an argument, is opened like any other
+file, so check a manifest you did not write before you use it.
+
+## Install from a checkout
+
+```bash
+python -m pip install .
+```
+
+`ori` and `python -m ori` run the same program.
+
+## Check a submission
+
+Save this as `contract.yaml`:
+
+```yaml
+schema_version: "1.0"
+submission:
+  id_column: id
+  columns:
+    id: {type: int}
+    prediction: {type: float, min: 0, max: 1}
+  rows: {exact: 3}
+```
+
+and this as `submission.csv`:
+
+```csv
+id,prediction
+1,0.2
+2,0.4
+3,1
+```
+
+```bash
+ori submission validate --file submission.csv --contract contract.yaml
+```
+
+## Record a run and its score
+
+```bash
+ori runs register --name "notebook v3" --note "new features"
+ori runs annotate latest --source kaggle --metric public_score=0.81
+ori runs show latest
+```
+
+Records are kept in `./ori-runs`. A correction is a new annotation: the last value of each
+(source, metric) is the current one, and `ori runs show latest --history` shows them all.
+
+## Commands
+
+| Command | Arguments |
+| --- | --- |
+| `ori version` | |
+| `ori validate` | `[--config ori.yaml]`: checks the manifest, reads no data |
+| `ori dataset validate` | `--dataset NAME [--config ori.yaml]` |
+| `ori submission validate` | `--file PATH (--contract PATH \| --config PATH) [--reference PATH]` |
+| `ori runs register` | `--name TEXT [--note TEXT]` |
+| `ori runs annotate` | `RUN --source TEXT [--metric NAME=VALUE]... [--observed-at ISO8601] [--note TEXT]` |
+| `ori runs list` | |
+| `ori runs show` | `RUN [--history]` |
+
+All except `version` accept `--json`. `runs` commands accept `--runs-dir PATH`. `RUN` is a run ID
+or `latest`. Giving an option twice is an error, except `--metric`.
+
+With `--json`, standard output holds one JSON document. On an error it is empty and the message is
+on standard error.
+
+| Exit code | Meaning |
+| ---: | --- |
+| 0 | Success, warnings allowed |
+| 1 | Unexpected error; set `ORI_DEBUG=1` for the traceback |
+| 2 | Bad arguments, missing or invalid manifest or contract, unknown dataset or run |
+| 3 | The validated data has errors, or the data file is missing |
+| 5 | The run store cannot be read or written, or a record is corrupt |
+| 130 | Interrupted with Ctrl+C |
+
+## Files and values
+
+- A manifest or contract is YAML with `schema_version: "1.0"`. Duplicate keys, anchors, aliases,
+  tags, and unknown fields are errors. Write exponents as `1.0e-5`: YAML reads `1e-5` as text.
+  The schema is in [`schemas/`](schemas/).
+- CSV is UTF-8, with or without a byte order mark, and needs a header. Quoting is strict: a `"`
+  inside an unquoted field is an error.
+- Numbers take no surrounding spaces, underscores, or non-ASCII digits. Booleans are `true`,
+  `false`, `1`, `0`.
+- Extra columns are a warning in a dataset and an error in a submission.
+- With `--reference`, rows with an empty ID in a `nullable` ID column are not compared with it.
+- `require_order` needs `--reference`, and order is not checked when IDs repeat, even where the
+  contract only warns about or allows duplicates.
+
+## Limits
+
+| What | Limit |
+| --- | --- |
+| Manifest or contract | 1 MiB |
+| CSV file | 1 GiB |
+| CSV field | 1 MiB |
+| CSV row | 8 Mi characters |
+| Digits in an integer | 4300 |
+| `name`, `source` | 200 characters |
+| `note` | 2000 characters |
+| `run.json` | 64 KiB |
+| One annotation | 1 MiB |
+| `external.jsonl` | 16 MiB |
+
+- A report lists at most 20 row numbers per issue; `count` is the total.
+- **Memory grows with the number of rows** when a `unique_key` or ID column is checked, roughly
+  110 bytes per row. A very large file can need several gigabytes.
+- Speed: a generated 100 MB file with 10 columns took about 14 s, or 16 s with a unique key, on an
+  AMD Ryzen 5 PRO 5650U laptop. Measure yours with `python scripts/benchmark_csv.py`.
+
+## What the records are not
+
+- **One writer at a time.** Do not run two `ori runs` commands that write to the same directory at
+  once.
+- **Not tamper-proof.** Records are plain files that anyone with access can edit or delete.
+- Everything in an annotation is **self-reported**. ORI does not check it.
+- A registered run captures no parameters, seed, code, datasets, environment, or artifacts.
+- Do not put secrets in names or notes. ORI warns about a few common prefixes and saves anyway.
+
+## Development
+
+```bash
+python -m venv .venv
+.venv/bin/python -m pip install -e ".[dev]"   # Windows: .venv\Scripts\python
+.venv/bin/python scripts/check.py
+```
+
+Schemas are regenerated with `scripts/generate_schemas.py`. The test that starts the installed
+`ori` launcher runs only when `CI` is set.
+
+License: Apache-2.0.
