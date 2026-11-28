@@ -1,9 +1,17 @@
 """Column, dataset, and submission contracts (spec section 4)."""
 
 import math
+import re
 from typing import Annotated, Any, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 from ori.domain.values import ColumnType
 
@@ -87,11 +95,22 @@ class RowsSpec(StrictModel):
 Columns = Annotated[dict[Name, ColumnSpec], Field(min_length=1)]
 
 
+# Opening such a path can send Windows credentials to the host it names, so a manifest, which
+# may come from someone else, cannot hold one. Refused everywhere so the result does not vary.
+_REMOTE_PATH = re.compile(r"[\\/]{2}|\\\?\?\\")
+
+
+def _local_path(value: str) -> str:
+    if _REMOTE_PATH.match(value):
+        raise ValueError("network and device paths are not allowed")
+    return value
+
+
 class DatasetSpec(StrictModel):
     """One dataset file and its contract."""
 
     # Relative to the directory of the YAML file.
-    path: Annotated[str, Field(min_length=1, pattern=r"^[^\x00]+$")]
+    path: Annotated[str, Field(min_length=1, pattern=r"^[^\x00]+$"), AfterValidator(_local_path)]
     columns: Columns
     rows: RowsSpec | None = None
     unique_key: Annotated[Names, Field(min_length=1)] | None = None

@@ -273,6 +273,41 @@ def test_manifest_rejects_and_names_location(
 
 
 @pytest.mark.parametrize(
+    "value",
+    [
+        "//host/share/train.csv",
+        "\\\\host\\share\\train.csv",
+        "\\/host\\share\\train.csv",
+        "/\\host/share/train.csv",
+        "//?/UNC/host/share/train.csv",
+        "\\??\\UNC\\host\\share\\train.csv",
+        "//",
+    ],
+)
+def test_manifest_rejects_a_network_dataset_path(tmp_path: Path, value: str) -> None:
+    with pytest.raises(InputError) as caught:
+        load_manifest(changed(tmp_path, "datasets.train.path", value))
+
+    assert "datasets.train.path" in str(caught.value)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "data//train.csv",
+        "/data/train.csv",
+        "\\data\\train.csv",
+        "C:/data/train.csv",
+        "../train.csv",
+    ],
+)
+def test_manifest_accepts_a_local_dataset_path(tmp_path: Path, value: str) -> None:
+    manifest = load_manifest(changed(tmp_path, "datasets.train.path", value))
+
+    assert manifest.datasets["train"].path == value
+
+
+@pytest.mark.parametrize(
     ("block", "name"),
     [
         ("datasets", ""),

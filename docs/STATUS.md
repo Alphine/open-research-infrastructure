@@ -1,6 +1,6 @@
 # Status
 
-Next: decide the two open findings. T1-T9 built, final review done. 0.1 is NOT done: see §7 below.
+Next: decide the open nullable-ID finding. T1-T9 built, final review done. 0.1 is NOT done: see §7 below.
 
 ## Spec §7 evidence (2026-11-28)
 - Journeys A and C e2e pass in CI: Linux, macOS, Windows, Python 3.11 and 3.x (run 46153096820, `e376722`).
@@ -12,7 +12,8 @@ Next: decide the two open findings. T1-T9 built, final review done. 0.1 is NOT d
 - Wheel builds in CI. Not verified: installing that wheel or `pip install .`.
 
 ## Open
-- Important: a UNC path in a manifest is opened (can send Windows credentials). Undecided.
+- Fixed: network and device dataset paths in a manifest are refused (spec §4). Links and mapped drives are not
+  followed or checked.
 - Minor: with `--reference`, extra rows with an allowed null ID are VALID. Fixing it contradicts
   `test_null_submission_ids_are_left_out_of_the_set`; needs the user's decision.
 - Fixed: slow corrupt `external.jsonl`; `latest` when all runs are corrupt; sdist excludes agent folders (not built).

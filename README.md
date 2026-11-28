@@ -8,8 +8,10 @@ Comparing runs and reports are not in 0.1. CI tests Python 3.11 and the newest 3
 and Windows.
 
 ORI needs Python 3.11 or newer. It makes no network requests of its own and never imports your project
-code. A path to a network share, written in a manifest or given as an argument, is opened like any other
-file, so check a manifest you did not write before you use it.
+code. A manifest may not name a network or device path: a dataset `path` starting with two slashes or
+backslashes is refused. A network path you give as an argument is opened like any other file. This check
+reads only the text of the path; it does not follow links or mapped drives, so be careful with a project
+you did not make.
 
 ## Install from a checkout
 
