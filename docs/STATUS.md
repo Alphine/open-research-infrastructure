@@ -9,21 +9,19 @@ done. The spec §7 criteria are met. Not released.
 - Socket / project-import test: `tests/e2e/test_isolation.py`, with two controls that prove it notices.
 - README: commands, limits, single writer, not tamper-proof. Its examples were run via `python -m ori`.
 - `check.py` 4 gates PASS; locally pytest 1257 passed, 7 skipped.
-- 100 MB, 10 columns: 13.7 s, 15.9 s with unique key (Ryzen 5 PRO 5650U). SDD target < 10 s is missed.
+- 100 MB, 10 columns: 13.7 s, 15.9 s with unique key (Ryzen 5 PRO 5650U). SDD target < 10 s is missed. ID/key memory: ~110 B/row.
 - Local wheel (0.1.0.dev0) installed in a clean venv (Windows, 3.13); README examples ran via `python -m ori`.
   Not verified: the installed `ori` launcher there, or `pip install .`.
 
 ## Open
-- Fixed: network and device dataset paths in a manifest are refused (spec §4). Links and mapped drives are not
-  followed or checked.
+- Fixed: manifest network/device dataset paths are refused (spec §4); links and mapped drives are not checked.
 - Minor: with `--reference`, extra rows with an allowed null ID are VALID. Fixing it contradicts
   `test_null_submission_ids_are_left_out_of_the_set`; needs the user's decision.
 - Fixed: slow corrupt `external.jsonl`; `latest` when all runs are corrupt; built sdist has no `.claude` or
   `.superpowers` (it does include `CLAUDE.md`, `AGENT_KIT.md`, `docs/`).
-- ID/key memory grows about 110 B per row.
 - User to confirm the build agents' "Rulings" (`.superpowers/sdd/task-*-report.md`, local only).
-- Public: github.com/Alphine/open-research-infrastructure. Private vulnerability reporting is enabled.
-- Ruff excludes `*.md`, and scans the snapshot copies under `.superpowers/`.
+- Public: github.com/Alphine/open-research-infrastructure; private vulnerability reporting is enabled.
+  Ruff excludes `*.md`, and scans the snapshot copies under `.superpowers/`.
 
 ## Machine constraints
 - Venv: `~/.venvs/ori` (the repo is inside OneDrive).
