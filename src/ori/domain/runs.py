@@ -39,7 +39,8 @@ _METRIC_NAME = r"[A-Za-z][A-Za-z0-9_.-]{0,63}"
 # The one form ORI writes: UTC with microseconds.
 _TIMESTAMP = r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}Z"
 _OBSERVED_AT = re.compile(
-    r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:\.[0-9]{1,6})?)?"
+    # The hour is bounded here because newer Pythons read 24:00 as the next day.
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}T(?:[01][0-9]|2[0-3]):[0-9]{2}(?::[0-9]{2}(?:\.[0-9]{1,6})?)?"
     r"(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
 )
 # A prefix counts only at the start of a word, or "task-2" would match "sk-".

@@ -3,7 +3,6 @@
 import re
 import sys
 from collections.abc import Collection
-from decimal import Decimal
 from typing import Literal
 
 ColumnType = Literal["int", "float", "bool", "string"]
@@ -26,10 +25,17 @@ def parse_int(text: str) -> int | None:
     if match is None or len(match[1]) > MAX_INT_DIGITS:
         return None
     # PYTHONINTMAXSTRDIGITS can make int() refuse long text that the spec accepts. It cannot be
-    # set below this threshold, and Decimal has no such limit.
-    if len(match[1]) <= sys.int_info.str_digits_check_threshold:
+    # set below this threshold, so blocks of that size always convert. Decimal is no way around
+    # it: builds without the C module convert through int() and hit the same limit.
+    size = sys.int_info.str_digits_check_threshold
+    digits = match[1]
+    if len(digits) <= size:
         return int(text)
-    return int(Decimal(text))
+    value = 0
+    for start in range(0, len(digits), size):
+        block = digits[start : start + size]
+        value = value * 10 ** len(block) + int(block)
+    return -value if text.startswith("-") else value
 
 
 def parse_float(text: str) -> float | None:

@@ -1,4 +1,5 @@
 import math
+import subprocess
 import sys
 from collections.abc import Iterator
 
@@ -258,6 +259,21 @@ def test_parse_int_ignores_the_interpreter_digit_limit(
     expected = 10**digits - 1
 
     assert parse_int(sign + "9" * digits) == (-expected if sign == "-" else expected)
+
+
+def test_parse_int_ignores_the_digit_limit_without_the_c_decimal_module() -> None:
+    # Some builds ship only the pure-Python decimal module, which obeys the digit limit.
+    script = (
+        "import sys\n"
+        "sys.modules['_decimal'] = None\n"
+        "sys.set_int_max_str_digits(640)\n"
+        "from ori.domain.values import parse_int\n"
+        "assert parse_int('-' + '9' * 4300) == 1 - 10**4300\n"
+    )
+
+    done = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True)
+
+    assert done.returncode == 0, done.stderr
 
 
 def test_parse_int_counts_leading_zeros_under_a_low_limit(lowest_int_limit: None) -> None:
