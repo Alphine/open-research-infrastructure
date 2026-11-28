@@ -1,7 +1,7 @@
 # Status
 
-Next: decide the open items, then release (set version 0.1.0, date CHANGELOG, tag). T1-T9 built, final review
-done. The spec §7 criteria are met. Not released.
+Next: decide the open items, then tag `v0.1.0` (version and CHANGELOG date are set). T1-T9 built, final review
+done. The spec §7 criteria are met. Not tagged or released.
 
 ## Spec §7 evidence (2026-11-28)
 - Journeys A and C e2e pass in CI: Linux, macOS, Windows, Python 3.11 and 3.x (run 46162045845, `84bd0d8`).

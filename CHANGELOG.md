@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 - 2026-11-28
 
 First release.
 
@@ -8,5 +8,6 @@ First release.
 - Strict, streaming CSV checks against a YAML manifest or a standalone submission contract.
 - `ori runs register`, `annotate`, `list`, `show` for runs executed elsewhere and their scores.
 - JSON Schemas for the manifest, validation report, run record, and annotation.
+- A manifest may not name a network or device path for a dataset.
 
 Known limits: see "Limits" and "What the records are not" in the README.

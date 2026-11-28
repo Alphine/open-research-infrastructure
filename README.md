@@ -3,7 +3,7 @@
 Check your submission files, record what produced each score, and compare runs
 without fooling yourself. Local, file-based, no account.
 
-**Status:** 0.1, not yet released. It validates CSV files and records runs and external scores.
+**Status:** 0.1.0. It validates CSV files and records runs and external scores.
 Comparing runs and reports are not in 0.1. CI tests Python 3.11 and the newest 3.x on Linux, macOS,
 and Windows.
 
