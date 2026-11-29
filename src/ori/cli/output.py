@@ -43,6 +43,28 @@ def discard(stream: TextIO) -> None:
         return
 
 
+def _encodable(text: str, encoding: str) -> str:
+    return text.encode(encoding, "backslashreplace").decode(encoding)
+
+
+def printable(text: str) -> str:
+    """Return ``text`` as ``emit`` will write it to standard output."""
+    encoding = getattr(sys.stdout, "encoding", None) or "utf-8"
+    return _encodable(clean(text), encoding)
+
+
+def width(text: str) -> int:
+    """Return how many terminal cells ``text`` takes."""
+    return sum(
+        0
+        if unicodedata.category(char) in ("Mn", "Me")
+        else 2
+        if unicodedata.east_asian_width(char) in ("W", "F")
+        else 1
+        for char in text
+    )
+
+
 def emit(lines: Iterable[str], *, err: bool = False) -> None:
     """Print lines, cleaned and limited to what the stream's encoding can represent.
 
@@ -56,7 +78,7 @@ def emit(lines: Iterable[str], *, err: bool = False) -> None:
     encoding = stream.encoding or "utf-8"
     text = "\n".join(clean(line) for line in lines)
     try:
-        typer.echo(text.encode(encoding, "backslashreplace").decode(encoding), err=err)
+        typer.echo(_encodable(text, encoding), err=err)
     except OSError as error:
         if not is_closed_pipe(error):
             raise

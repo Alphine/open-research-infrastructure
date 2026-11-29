@@ -1,6 +1,7 @@
 """The ``runs`` commands: arguments, output, and exit codes (spec sections 1, 2, 6, task T8)."""
 
 import json
+import unicodedata
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from functools import partial
@@ -498,3 +499,182 @@ def test_latest_exits_2_when_the_runs_directory_holds_only_other_folders(folder:
     (folder / "ori-runs" / "notes").mkdir(parents=True)
 
     refused(runs("show", "latest"))
+
+
+FOOTER = "Self-reported values. ORI does not check that runs used the same data or metric."
+
+
+def annotate(run: str, source: str, *metrics: str) -> None:
+    pairs = [part for metric in metrics for part in ("--metric", metric)]
+    ok("annotate", run, "--source", source, *pairs)
+
+
+def compared(*args: str) -> Result:
+    return runs("compare", *args)
+
+
+def test_compare_sorts_and_adds_the_gap() -> None:
+    first = register("baseline")
+    annotate(first, "kaggle", "public=0.81", "private=0.79")
+    second = register("more features")
+    annotate(second, "kaggle", "public=0.84")
+    shown = document(ok("compare", "--sort", "public", "--gap", "public", "private", "--json"))
+    assert shown["schema_version"] == "1.0"
+    assert shown["provenance"] == "self-reported"
+    assert shown["columns"] == [
+        {"source": "kaggle", "name": "private"},
+        {"source": "kaggle", "name": "public"},
+    ]
+    assert shown["gap"] == {
+        "minuend": {"source": "kaggle", "name": "public"},
+        "subtrahend": {"source": "kaggle", "name": "private"},
+    }
+    assert [run["run_id"] for run in shown["runs"]] == [second, first]
+    assert [run["name"] for run in shown["runs"]] == ["more features", "baseline"]
+    assert [run["values"] for run in shown["runs"]] == [[None, 0.84], [0.79, 0.81]]
+    assert shown["runs"][0]["gap"] is None
+    assert shown["runs"][1]["gap"] == pytest.approx(0.02)
+    assert shown["runs"][1]["registered_at"].startswith("2026-11-27T12:00:00")
+    lines = ok("compare", "--gap", "public", "private").stdout.splitlines()
+    assert lines[0].split() == ["run", "name", "kaggle:private", "kaggle:public", "gap"]
+    assert lines[1].split()[-3:] == ["-", "0.84", "-"]
+    assert lines[2].split()[-3:] == ["0.79", "0.81", "0.02"]
+    assert lines[-1] == FOOTER
+    assert len(lines) == 4
+
+
+def test_compare_shows_the_corrected_value() -> None:
+    run = register()
+    annotate(run, "kaggle", "public=0.5")
+    annotate(run, "kaggle", "public=0.6")
+    assert document(ok("compare", "--json"))["runs"][0]["values"] == [0.6]
+
+
+def test_compare_lowest_first_with_ascending() -> None:
+    low = register()
+    annotate(low, "kaggle", "loss=0.1")
+    high = register()
+    annotate(high, "kaggle", "loss=0.9")
+    shown = document(ok("compare", "--sort", "loss", "--ascending", "--json"))
+    assert [run["run_id"] for run in shown["runs"]] == [low, high]
+
+
+def test_compare_shows_runs_that_have_no_values() -> None:
+    run = register("rök ✓")
+    lines = ok("compare").stdout.splitlines()
+    assert lines[0].split() == ["run", "name"]
+    assert lines[1].startswith(run)
+    assert "rök" in lines[1]
+    assert lines[-1] == FOOTER
+
+
+def test_compare_of_no_runs_prints_nothing(folder: Path) -> None:
+    assert ok("compare", "--metric", "anything").stdout == ""
+    shown = document(ok("compare", "--gap", "a", "b", "--json"))
+    assert (shown["columns"], shown["gap"], shown["runs"]) == ([], None, [])
+    assert not (folder / "ori-runs").exists()
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ("--ascending",),
+        ("--metric", "nope"),
+        ("--metric", "public", "--metric", "kaggle:public"),
+        ("--gap", "public", "public", "--gap", "public", "public"),
+        ("--gap", "public"),
+        ("--sort", "public", "--sort", "public"),
+        ("--metric", "bad name"),
+    ],
+)
+def test_compare_rejects_bad_arguments(args: tuple[str, ...]) -> None:
+    annotate(register(), "kaggle", "public=1")
+    refused(compared(*args))
+
+
+def test_compare_checks_arguments_before_reading_the_store(folder: Path) -> None:
+    (folder / "ori-runs").write_text("not a folder", encoding="utf-8")
+    refused(compared("--metric", "bad name"))
+    refused(compared("--ascending"))
+    refused(compared(), 5)
+
+
+def test_compare_reports_an_unreadable_line_after_the_table(folder: Path) -> None:
+    run = register()
+    annotate(run, "kaggle", "public=0.5")
+    with external(folder, run).open("ab") as handle:
+        handle.write(b"{broken\n")
+    result = compared("--json")
+    assert result.exit_code == 5
+    assert document(result)["runs"][0]["values"] == [0.5]
+    assert "line 2" in result.stderr
+
+
+def test_compare_keeps_a_run_whose_annotations_cannot_be_read(folder: Path) -> None:
+    broken = register()
+    external(folder, broken).mkdir()
+    sound = register()
+    annotate(sound, "kaggle", "public=0.5")
+    result = compared("--json")
+    assert result.exit_code == 5
+    assert [run["values"] for run in document(result)["runs"]] == [[0.5], [None]]
+    assert broken in result.stderr
+
+
+def test_compare_warns_about_a_skipped_folder(folder: Path) -> None:
+    register()
+    (folder / "ori-runs" / "stray").mkdir()
+    result = compared()
+    assert result.exit_code == 0
+    assert "stray" in result.stderr
+
+
+def test_compare_uses_the_given_runs_directory() -> None:
+    run = register("elsewhere", "--runs-dir", "other")
+    assert document(ok("compare", "--runs-dir", "other", "--json"))["runs"][0]["run_id"] == run
+
+
+def test_compare_reports_damage_when_it_hides_a_column(folder: Path) -> None:
+    damaged = register()
+    annotate(damaged, "kaggle", "private=0.7")
+    external(folder, damaged).write_bytes(b"{broken\n")
+    annotate(register(), "kaggle", "public=0.9")
+    result = compared("--metric", "private")
+    # Spec 0.2 section 2: the column may be in the unread data, so this is exit 5, not 2.
+    refused(result, 5)
+    assert "'private'" in result.stderr
+    assert damaged in result.stderr
+    assert "line 1" in result.stderr
+
+
+def test_compare_keeps_exit_2_for_a_duplicate_column_in_a_damaged_store(folder: Path) -> None:
+    damaged = register()
+    external(folder, damaged).write_bytes(b"{broken\n")
+    annotate(register(), "kaggle", "public=0.9")
+    result = compared("--metric", "public", "--metric", "public")
+    refused(result)
+    assert damaged in result.stderr
+
+
+def columns_of(line: str) -> int:
+    """Terminal cells taken: wide characters take two, combining marks none."""
+    return sum(
+        0
+        if unicodedata.category(char) in ("Mn", "Me")
+        else 2
+        if unicodedata.east_asian_width(char) in ("W", "F")
+        else 1
+        for char in line
+    )
+
+
+@pytest.mark.parametrize("charset", ["utf-8", "cp1252"])
+def test_compare_aligns_wide_combining_and_unencodable_names(charset: str) -> None:
+    for name in ("plain", "日本語の実験", "café", "ok ✓"):
+        annotate(register(name), "kaggle", "public=7")
+    result = CliRunner(charset=charset).invoke(app, ["runs", "compare"])
+    assert result.exit_code == 0, result.stderr
+    rows = result.stdout.splitlines()[:-1]
+    assert len(rows) == 5
+    starts = {columns_of(row[: row.rindex("  ") + 2]) for row in rows}
+    assert len(starts) == 1, rows

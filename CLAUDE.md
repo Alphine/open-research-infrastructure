@@ -1,12 +1,12 @@
 # ORI — Open Research Infrastructure
 
 Local-first Python library and CLI: validate CSV files, record runs and externally observed scores, compare safely.
-Current release: **0.1**. Python 3.11+. Package `src/ori`.
+Released: **0.1.0**. In progress: **0.2**. Python 3.11+. Package `src/ori`.
 
 ## Sources of truth (highest first)
 
-1. `docs/specs/0.1.md` — exact behavior for this release
-2. `docs/tasks/0.1.md` — order of work and done criteria
+1. `docs/specs/0.2.md`, then `docs/specs/0.1.md` — exact behavior; 0.2 adds to 0.1
+2. `docs/tasks/0.2.md` — order of work and done criteria
 3. `docs/SDD.md` — product design. Long: search headings, read only the section you need. Never read it whole.
 
 If they conflict or are silent on observable behavior, stop and ask. Do not invent behavior.
@@ -32,7 +32,7 @@ A bug: reproduce it with a failing test first, find the root cause, then fix.
 
 ## Invariants (a violation is a bug even if tests pass)
 
-- Only `ori run` (0.2) may import or execute project code. Nothing in 0.1 does.
+- Only `ori run` (0.3) may import or execute project code. Nothing in 0.1 or 0.2 does.
 - No network access and no telemetry in `src/ori`.
 - No `eval`, `exec`, `pickle`, `yaml.load`, or `shell=True`.
 - `domain/` imports neither `cli/`, `application/`, nor `infrastructure/`.

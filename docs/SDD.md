@@ -68,6 +68,8 @@ This table reflects general knowledge and must be checked against current releas
 
 **D. Compare and report.** `ori compare --metric accuracy --runs latest:5` → `ori report --run <run-id>`.
 
+**E. Choose between submissions (0.2).** `ori runs register --name "v1" --file submission.csv` → `ori runs annotate latest --source kaggle --metric public_score=0.81` → repeat for `v2` → `ori runs compare --sort public_score` → `ori submission diff v1.csv v2.csv --id-column id`.
+
 ## 5. Functional requirements
 
 **P0:** required for 1.0. **P1:** after 1.0 or as capacity allows. **P2:** future. IDs from v1.0 are preserved; new IDs are marked ★.
@@ -437,8 +439,9 @@ Milestones are gated by exit criteria rather than dates. Maintainer capacity is 
 | Release | Scope | Exit criteria |
 | --- | --- | --- |
 | **0.1 Validate and note** | Contracts, CSV validation, JSON reports; run record schema and store; register, annotate, list, show; CI, license, security policy | Journeys A and C work on all three OSes from a clean install; the pilot's past submissions are registered without hand-editing records |
-| **0.2 Record** | Run execution and automatic provenance | Journey B passes, including failure and interrupt cases; records written by 0.1 still read; offline Kaggle install tested |
-| **0.3 Compare** | Comparability, repeat grouping, reports | Journey D passes on executed runs, and external scores from the pilot can be compared |
+| **0.2 Compare notes** | Table of external values, file hashes with a run, difference of two prediction files (`docs/specs/0.2.md`) | Journey E passes on all three OSes; records written by 0.1 still read |
+| **0.3 Record** | Run execution and automatic provenance | Journey B passes, including failure and interrupt cases; earlier records still read; offline Kaggle install tested |
+| **0.4 Compare** | Comparability, repeat grouping, reports | Journey D passes on executed runs, and external scores from the pilot can be compared |
 | **1.0 Stabilize** | Freeze schemas and public API | All P0 met; at least three people other than the maintainer complete a quickstart |
 
 **First real user.** The maintainer's AI-agent-security work is the pilot: in 0.1, register its past submissions with their public and private scores and notes on what each changed. Registered runs lack code and data provenance, so ORI records those as missing and cannot detect repeats or changed factors for them automatically. ORI must not depend on that project.
@@ -491,6 +494,8 @@ Apache-2.0 for its permissive terms and explicit patent grant (maintainer to con
 ## 18. Decisions
 
 **Decided (27 November 2026):** the primary wedge is linking local runs to external scores, with comparability checks (§2).
+
+**Decided (29 November 2026):** 0.2 compares notes (journey E) before execution is built; references above to what `ori run` adds in "0.2" now mean 0.3.
 
 **Proposed here** (confirm or reverse): YAML only; Python 3.11+; stdlib CSV; local filesystem store; dataset checksums on by default; solo competitor first; external results are P0; plugins deferred.
 

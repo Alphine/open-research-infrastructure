@@ -1,7 +1,7 @@
 # Status
 
-0.1.0 is released as tag `v0.1.0` (not on PyPI). Next: settle the open items below. The spec §7 criteria are
-met; SDD §13 pilot: past submissions registered with `ori runs`, records kept outside the repo.
+0.1.0 is released as tag `v0.1.0` (not on PyPI). 0.2 T1 (`runs compare`) built and reviewed, 4 gates PASS,
+pushed. Next: T2. User chose exit 5 when damage hides a column (done); minor: `-0` shown.
 
 ## Spec §7 evidence (2026-11-28)
 - Journeys A and C e2e pass in CI: Linux, macOS, Windows, Python 3.11 and 3.x (run 46162045845, `84bd0d8`).

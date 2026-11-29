@@ -22,5 +22,9 @@ class InputError(OriError):
         self.lines = (message, *(f"  {detail}" for detail in details))
 
 
+class UnknownColumnError(InputError):
+    """A named column that no run has."""
+
+
 class RunStoreError(OriError):
     """The run store cannot be read or written, or a record is corrupt."""

@@ -8,8 +8,9 @@ from typing import Annotated
 import typer
 
 from ori.cli.commands import JsonOption, OriCommand
-from ori.cli.output import clean, emit, emit_json
-from ori.domain.errors import InputError, RunStoreError
+from ori.cli.output import clean, emit, emit_json, printable, width
+from ori.domain.compare import Column, Comparison, compare, parse_column
+from ori.domain.errors import InputError, RunStoreError, UnknownColumnError
 from ori.domain.runs import (
     LATEST,
     Annotation,
@@ -146,6 +147,135 @@ def list_command(runs_dir: RunsDirOption = _DEFAULT_RUNS_DIR, as_json: JsonOptio
         emit_json({"schema_version": "1.0", "runs": runs})
     elif records:
         emit(f"{record.run_id}  {record.registered_at}  {record.name}" for record in records)
+
+
+_FOOTER = "Self-reported values. ORI does not check that runs used the same data or metric."
+
+
+def _read_values(
+    store: RunStore, records: Sequence[RunRecord]
+) -> tuple[list[tuple[RunRecord, dict[Column, float]]], list[str]]:
+    """Return the current values of each run, and what could not be read."""
+    runs: list[tuple[RunRecord, dict[Column, float]]] = []
+    problems: list[str] = []
+    for record in records:
+        try:
+            annotations, bad_lines = store.read_annotations(record.run_id)
+        except RunStoreError as error:
+            annotations, bad_lines = [], []
+            problems.append(f"{record.run_id}: {error}")
+        problems += [f"{record.run_id}: line {bad.line} ({bad.reason})" for bad in bad_lines]
+        values = {
+            Column(value.annotation.source, value.name): value.value
+            for value in current_values(annotations)
+        }
+        runs.append((record, values))
+    return runs, problems
+
+
+def _number(value: float | None) -> str:
+    return "-" if value is None else format(value, ".10g")
+
+
+def _comparison_lines(comparison: Comparison) -> list[str]:
+    header = ["run", "name"] + [f"{column.source}:{column.name}" for column in comparison.columns]
+    table = [header]
+    for row in comparison.rows:
+        table.append(
+            [row.record.run_id, row.record.name] + [_number(value) for value in row.values]
+        )
+    if comparison.gap is not None:
+        header.append("gap")
+        for cells, row in zip(table[1:], comparison.rows, strict=True):
+            cells.append(_number(row.gap))
+    # Measured as they will be written: cleaned, escaped, and in terminal cells.
+    table = [[printable(cell) for cell in cells] for cells in table]
+    widths = [max(width(cells[index]) for cells in table) for index in range(len(header))]
+    lines = [
+        "  ".join(
+            cell + " " * (wanted - width(cell)) for cell, wanted in zip(cells, widths, strict=True)
+        ).rstrip()
+        for cells in table
+    ]
+    return [*lines, _FOOTER]
+
+
+def _column_document(column: Column) -> dict[str, str]:
+    return {"source": column.source, "name": column.name}
+
+
+def _comparison_document(comparison: Comparison) -> dict[str, object]:
+    gap = None
+    if comparison.gap is not None:
+        minuend, subtrahend = comparison.gap
+        gap = {
+            "minuend": _column_document(minuend),
+            "subtrahend": _column_document(subtrahend),
+        }
+    return {
+        "schema_version": "1.0",
+        "provenance": _SELF_REPORTED,
+        "columns": [_column_document(column) for column in comparison.columns],
+        "gap": gap,
+        "runs": [
+            {
+                "run_id": row.record.run_id,
+                "name": row.record.name,
+                "registered_at": row.record.registered_at,
+                "values": list(row.values),
+                "gap": row.gap,
+            }
+            for row in comparison.rows
+        ],
+    }
+
+
+@runs_app.command("compare", cls=OriCommand)
+def compare_command(
+    metric: Annotated[
+        list[str] | None,
+        typer.Option("--metric", metavar="[SOURCE:]NAME", help="Column to show. May be repeated."),
+    ] = None,
+    sort: Annotated[
+        str | None,
+        typer.Option("--sort", metavar="[SOURCE:]NAME", help="Order by it, highest first."),
+    ] = None,
+    ascending: Annotated[bool, typer.Option("--ascending", help="Lowest first.")] = False,
+    gap: Annotated[
+        tuple[str, str] | None,
+        typer.Option("--gap", metavar="A B", help="Add the column A minus B."),
+    ] = None,
+    runs_dir: RunsDirOption = _DEFAULT_RUNS_DIR,
+    as_json: JsonOption = False,
+) -> None:
+    """Show the external values of all runs side by side."""
+    # Every argument is checked before the file system is touched.
+    metrics = [parse_column(text, "--metric") for text in metric or []]
+    by = None if sort is None else parse_column(sort, "--sort")
+    if ascending and by is None:
+        raise InputError("--ascending needs --sort")
+    pair = None if gap is None else (parse_column(gap[0], "--gap"), parse_column(gap[1], "--gap"))
+    store = _open(runs_dir)
+    records, skipped = store.list_runs()
+    _warn_skipped(skipped)
+    runs, problems = _read_values(store, records)
+    try:
+        comparison = compare(runs, metrics=metrics, sort=by, ascending=ascending, gap=pair)
+    except UnknownColumnError as error:
+        if not problems:
+            raise
+        # The column may be missing only because its data cannot be read.
+        raise RunStoreError(f"{error}; cannot read " + "; ".join(problems)) from error
+    except InputError:
+        emit((f"Warning: cannot read {problem}" for problem in problems), err=True)
+        raise
+    if as_json:
+        emit_json(_comparison_document(comparison))
+    elif comparison.rows:
+        emit(_comparison_lines(comparison))
+    # What could be read has been shown; the damage still has to be reported.
+    if problems:
+        raise RunStoreError("cannot read " + "; ".join(problems))
 
 
 @runs_app.command("show", cls=OriCommand)

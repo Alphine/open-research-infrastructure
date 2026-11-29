@@ -54,6 +54,11 @@ def is_run_id(text: str) -> bool:
     return re.fullmatch(_RUN_ID, text) is not None
 
 
+def is_metric_name(text: str) -> bool:
+    """Tell whether ``text`` may name a metric."""
+    return re.fullmatch(_METRIC_NAME, text) is not None
+
+
 def check_run_reference(text: str) -> str:
     """Return ``text`` if it is a run ID or ``latest``."""
     if text != LATEST and not is_run_id(text):
