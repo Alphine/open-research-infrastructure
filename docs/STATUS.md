@@ -11,7 +11,7 @@ met; SDD §13 pilot: past submissions registered with `ori runs`, records kept o
 - `check.py` 4 gates PASS; locally pytest 1257 passed, 7 skipped.
 - 100 MB, 10 columns: 13.7 s, 15.9 s with unique key (Ryzen 5 PRO 5650U). SDD target < 10 s is missed. ID/key memory: ~110 B/row.
 - Local wheel (0.1.0.dev0) installed in a clean venv (Windows, 3.13); README examples ran via `python -m ori`.
-  Not verified: the installed `ori` launcher there, or `pip install .`.
+  `pip install .` from tag `v0.1.0` worked (Windows, 3.13). Not verified: the installed `ori` launcher.
 
 ## Open
 - Fixed: manifest network/device dataset paths are refused (spec §4); links and mapped drives are not checked.
