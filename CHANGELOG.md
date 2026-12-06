@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-07
+
 - Action: a sticky pull request comment with the summary (updated in place on each push), step outputs (`valid`, `errors`, `warnings`, `check-run-id`), and a "What to do next" list for invalid files.
 - Repository: issue forms, a pull request template, Dependabot for Actions and pip, and CODEOWNERS.
 - ori_ui: one form (all boxes are read together on Simulate), grouped inputs with help text, bordered result cards, and a "What to do next" panel with plain-language recommendations (pacing advice only, not a prediction of the private score).

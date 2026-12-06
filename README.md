@@ -6,8 +6,8 @@ without fooling yourself. Local, file-based, no account.
 **Live demo: [basyid.dev/ori](https://basyid.dev/ori/)**: check a submission and dry-run a Kaggle
 submission in your browser with the real CLI. Nothing is stored.
 
-**Status:** 0.1.0. It validates CSV files and records runs and external scores.
-Comparing runs and reports are not in 0.1. CI tests Python 3.11 and the newest 3.x on Linux, macOS,
+**Status:** 0.2.0. It validates CSV files and records runs and external scores.
+See CHANGELOG.md for what each release adds. CI tests Python 3.11 and the newest 3.x on Linux, macOS,
 and Windows.
 
 ORI needs Python 3.11 or newer. It makes no network requests of its own and never imports your project

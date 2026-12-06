@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Alphine/open-research-infrastructure@main  # pin a tag or commit SHA
+      - uses: Alphine/open-research-infrastructure@v0.2.0  # or pin a commit SHA
         with:
           files: submission.csv
           contract: contract.yaml
@@ -56,7 +56,7 @@ Give the step an `id` to use them: `valid` (`true`/`false`), `errors`, `warnings
 
 ```yaml
 - id: ori
-  uses: Alphine/open-research-infrastructure@main
+  uses: Alphine/open-research-infrastructure@v0.2.0
   with: {files: submission.csv, contract: contract.yaml, fail-on-error: "false"}
 - run: echo "errors: ${{ steps.ori.outputs.errors }}"
 ```
