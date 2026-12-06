@@ -231,3 +231,77 @@ def test_main_falls_back_to_workflow_commands_on_http_403(
     assert code == 1  # an unusable contract is a failed check, not a pass
     assert "HTTP 403" in out
     assert "::error file=s.csv" in out
+
+
+def _send_recorder(responses: dict[str, bytes]) -> tuple[list[tuple[str, str]], action.Opener]:
+    calls: list[tuple[str, str]] = []
+
+    def send(request: urllib.request.Request) -> bytes:
+        calls.append((request.get_method(), request.full_url))
+        return next((v for k, v in responses.items() if k in request.full_url), b"{}")
+
+    return calls, send
+
+
+def test_pull_number_reads_only_pull_request_events() -> None:
+    assert action.pull_number({"pull_request": {"number": 7}}) == 7
+    assert action.pull_number({"push": {}}) is None
+    assert action.pull_number(None) is None
+
+
+def test_upsert_comment_creates_when_there_is_none() -> None:
+    calls, send = _send_recorder({"/comments?per_page": b"[]"})
+
+    result = action.upsert_comment(
+        [report()],
+        repository="o/r",
+        number=4,
+        token="t",  # noqa: S106
+        api="https://api.example",
+        send=send,
+    )
+
+    assert result == "created"
+    assert calls[-1] == ("POST", "https://api.example/repos/o/r/issues/4/comments")
+
+
+def test_upsert_comment_updates_the_marked_comment_only() -> None:
+    other = {"id": 1, "body": "hello"}
+    mine = {"id": 2, "body": f"{action.COMMENT_MARKER}\nold"}
+    calls, send = _send_recorder({"/comments?per_page": json.dumps([other, mine]).encode()})
+
+    result = action.upsert_comment(
+        [report()],
+        repository="o/r",
+        number=4,
+        token="t",  # noqa: S106
+        api="https://api.example",
+        send=send,
+    )
+
+    assert result == "updated"
+    assert calls[-1] == ("PATCH", "https://api.example/repos/o/r/issues/comments/2")
+
+
+def test_write_outputs_reports_validity_and_counts(tmp_path: Path) -> None:
+    out = tmp_path / "out.txt"
+    bad = report(issue("OUT_OF_RANGE", "error", [2]), issue("X", "warning", [3]))
+
+    action.write_outputs(str(out), [bad], 9)
+
+    assert out.read_text(encoding="utf-8").splitlines() == [
+        "valid=false",
+        "errors=1",
+        "warnings=1",
+        "check-run-id=9",
+    ]
+
+
+def test_summary_explains_how_to_fix_an_invalid_file() -> None:
+    bad = report(issue("OUT_OF_RANGE", "error", [2]))
+
+    text = action.render_summary([bad])
+
+    assert "What to do next" in text
+    assert "OUT_OF_RANGE" in text
+    assert "What to do next" not in action.render_summary([report()])

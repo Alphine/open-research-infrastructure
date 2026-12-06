@@ -1,0 +1,14 @@
+name: Bug report
+description: Something in ORI does not work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: {label: What happened, description: "Include the command and the output."}
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes: {label: "ORI version (`ori --version`)"}
+  - type: dropdown
+    id: os
+    attributes: {label: Operating system, options: [Windows, macOS, Linux]}

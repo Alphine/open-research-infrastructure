@@ -26,6 +26,12 @@ inputs:
     description: "Fail the step when a file is invalid: 'true' or 'false'."
     required: false
     default: "true"
+  comment:
+    description: >-
+      On pull requests, keep one comment up to date with the summary: 'true' or 'false'.
+      Needs 'pull-requests: write'; without it the step warns and goes on.
+    required: false
+    default: "true"
   token:
     description: "Token used to create the Check Run. Needs 'checks: write'."
     required: false
@@ -34,6 +40,20 @@ inputs:
     description: "Python version for ORI (3.11 or newer)."
     required: false
     default: "3.12"
+
+outputs:
+  valid:
+    description: "'true' when no file has an error."
+    value: ${{ steps.check.outputs.valid }}
+  errors:
+    description: "Number of errors, counted as occurrences."
+    value: ${{ steps.check.outputs.errors }}
+  warnings:
+    description: "Number of warnings, counted as occurrences."
+    value: ${{ steps.check.outputs.warnings }}
+  check-run-id:
+    description: "Id of the Check Run, empty when none was created."
+    value: ${{ steps.check.outputs.check-run-id }}
 
 runs:
   using: composite
@@ -45,6 +65,7 @@ runs:
       shell: bash
       run: python -m pip install --disable-pip-version-check "$GITHUB_ACTION_PATH"
     - name: Validate and report
+      id: check
       shell: bash
       env:
         ORI_GITHUB_TOKEN: ${{ inputs.token }}
@@ -53,7 +74,9 @@ runs:
         ORI_REFERENCE: ${{ inputs.reference }}
         ORI_CHECK_NAME: ${{ inputs.check-name }}
         ORI_FAIL_ON_ERROR: ${{ inputs.fail-on-error }}
+        ORI_COMMENT: ${{ inputs.comment }}
       run: >-
         python "$GITHUB_ACTION_PATH/scripts/ori_check_run.py"
         --files "$ORI_FILES" --contract "$ORI_CONTRACT" --reference "$ORI_REFERENCE"
         --check-name "$ORI_CHECK_NAME" --fail-on-error "$ORI_FAIL_ON_ERROR"
+        --comment "$ORI_COMMENT"

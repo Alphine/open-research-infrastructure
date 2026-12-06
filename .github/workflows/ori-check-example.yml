@@ -12,6 +12,7 @@ on:
 permissions:
   contents: read
   checks: write
+  pull-requests: write  # for the sticky comment; drop it and set comment: "false" to opt out
 
 jobs:
   ori:
