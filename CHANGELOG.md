@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- ori_ui: one form (all boxes are read together on Simulate), grouped inputs with help text, bordered result cards, and a "What to do next" panel with plain-language recommendations (pacing advice only, not a prediction of the private score).
+
 - `ori kaggle rank`: estimate a rank from a leaderboard CSV you downloaded and a score you give or
   recorded in a run. An estimate against a public snapshot, not the private score.
 - `ori kaggle quota set|record|status|check`: a local ledger of the submissions you say you made,
