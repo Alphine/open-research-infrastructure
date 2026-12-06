@@ -118,7 +118,10 @@ def main() -> None:
                         kaggle_dir=simulated["kaggle_dir"],
                     )
                 )
-                st.success("Recorded.") if recorded.ok else _error(recorded)
+                if recorded.ok:
+                    st.success("Recorded.")
+                else:
+                    _error(recorded)
 
     st.subheader("Run history")
     history = run_ori(compare_args(runs_dir))
@@ -126,7 +129,10 @@ def main() -> None:
         _error(history)
     else:
         rows = as_table(history.document)
-        st.dataframe(rows, use_container_width=True) if rows else st.info("No runs yet.")
+        if rows:
+            st.dataframe(rows, use_container_width=True)
+        else:
+            st.info("No runs yet.")
         st.caption(
             "Self-reported values. ORI does not check that runs used the same data or metric."
         )
