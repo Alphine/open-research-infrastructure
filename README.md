@@ -131,6 +131,11 @@ on standard error.
 - A registered run captures no parameters, seed, code, datasets, environment, or artifacts.
 - Do not put secrets in names or notes. ORI warns about a few common prefixes and saves anyway.
 
+## GitHub Action
+
+Check submission files in a pull request and see failing rows as annotations in a Check Run. Setup,
+inputs, and permissions are in [`docs/github-action.md`](docs/github-action.md).
+
 ## Development
 
 ```bash

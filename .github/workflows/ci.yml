@@ -25,3 +25,25 @@ jobs:
       - run: python -m pip install -e ".[dev]"
       - run: python scripts/check.py
       - run: python -m pip wheel --no-deps -w dist .
+
+  action:
+    # Runs the composite action from this checkout on example files.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Valid file passes
+        uses: ./
+        with:
+          files: examples/action/submission.csv
+          contract: examples/action/contract.yaml
+          check-name: ORI example (valid)
+      - name: Invalid file is reported but does not fail this job
+        uses: ./
+        with:
+          files: examples/action/submission_invalid.csv
+          contract: examples/action/contract.yaml
+          check-name: ORI example (invalid, expected)
+          fail-on-error: "false"

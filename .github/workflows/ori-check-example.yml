@@ -1,0 +1,21 @@
+# Copy this file into your own repository's .github/workflows/ and adjust the paths.
+name: ORI check (example)
+
+on:
+  pull_request:
+    paths: ["**/submission*.csv"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: write
+
+jobs:
+  ori:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Alphine/open-research-infrastructure@main  # pin a tag or a commit SHA
+        with:
+          files: submission.csv
+          contract: contract.yaml
