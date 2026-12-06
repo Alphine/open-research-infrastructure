@@ -3,6 +3,12 @@
 0.1.0 is released as tag `v0.1.0` (not on PyPI). 0.2 T1 (`runs compare`) built and reviewed, 4 gates PASS,
 pushed. Next: T2. User chose exit 5 when damage hides a column (done); minor: `-0` shown.
 
+## Kaggle companion (branch `feat/kaggle-leaderboard`, spec `docs/specs/0.3-kaggle.md`)
+- K1-K5 built: `ori kaggle rank|simulate|quota *`, `src/ori_ui` (extra `[ui]`), journey K, isolation test.
+- Independent of 0.2 T2-T4 (own SHA-256 in the ledger). Not a release; no version bump, no tag.
+- Streamlit 1.68 page run once with `streamlit.testing.AppTest` in a scratch venv (valid file, rank 2 of 2, no errors).
+  Not in CI: `ori_ui/app.py` has no automated test. mypy ignores missing `streamlit` imports (override).
+
 ## Spec §7 evidence (2026-11-28)
 - Journeys A and C e2e pass in CI: Linux, macOS, Windows, Python 3.11 and 3.x (run 46162045845, `84bd0d8`).
 - Every issue code and exit code has a test: each of 17 codes appears in `tests/`; exits 0,1,2,3,5 asserted.

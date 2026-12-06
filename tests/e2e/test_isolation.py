@@ -80,12 +80,30 @@ COMMANDS = [
     ["runs", "annotate", "latest", "--source", "board", "--metric", "score=0.5"],
     ["runs", "list"],
     ["runs", "show", "latest", "--history", "--json"],
+    ["kaggle", "rank", "--board", "data.csv", "--score-column", "id", "--score", "1.5"],
+    ["kaggle", "quota", "set", "--competition", "demo", "--daily", "3"],
+    ["kaggle", "quota", "record", "--competition", "demo", "--file", "data.csv"],
+    ["kaggle", "quota", "status", "--competition", "demo"],
+    ["kaggle", "quota", "check", "--competition", "demo", "--file", "other.csv"],
+    [
+        "kaggle",
+        "simulate",
+        "--file",
+        "data.csv",
+        "--sample",
+        "data.csv",
+        "--config",
+        "ori.yaml",
+        "--competition",
+        "demo",
+    ],
 ]
 
 
 def observe(folder: Path, sabotage: str = "none") -> dict[str, list[object]]:
     (folder / "ori.yaml").write_text(MANIFEST, encoding="utf-8")
     (folder / "data.csv").write_text("id\n1\n2\n", encoding="utf-8")
+    (folder / "other.csv").write_text("id\n3\n", encoding="utf-8")
     (folder / "train.py").write_text("def main():\n    pass\n", encoding="utf-8")
     result = subprocess.run(
         [sys.executable, "-c", HARNESS, json.dumps(COMMANDS), sabotage],

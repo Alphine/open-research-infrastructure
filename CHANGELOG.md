@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- `ori kaggle rank`: estimate a rank from a leaderboard CSV you downloaded and a score you give or
+  recorded in a run. An estimate against a public snapshot, not the private score.
+- `ori kaggle quota set|record|status|check`: a local ledger of the submissions you say you made,
+  with the daily limit (UTC), the total, the end date, a pacing suggestion, and duplicate detection
+  by SHA-256.
+- `ori kaggle simulate`: validate against the sample submission, then check quota, duplicates, and
+  rank. Writes nothing.
+- `python -m ori_ui`: a local Streamlit page over these commands. Optional extra `[ui]`.
+- ORI still never contacts Kaggle.
 - GitHub Action (`action.yml`): validates submission CSV files in a workflow and publishes a Check
   Run with annotations and a step summary. The code is in `scripts/ori_check_run.py` and is not part of the `ori`
   package; `ori` itself still makes no network requests. See `docs/github-action.md`.
