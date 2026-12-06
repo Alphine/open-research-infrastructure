@@ -1,9 +1,12 @@
 # Copy this file into your own repository's .github/workflows/ and adjust the paths.
 name: ORI check (example)
 
+# In your repository, trigger it on pull requests that touch submission files:
+#   on:
+#     pull_request:
+#       paths: ["**/submission*.csv"]
+# Here it only runs by hand, because @main has no action.yml until this is merged.
 on:
-  pull_request:
-    paths: ["**/submission*.csv"]
   workflow_dispatch:
 
 permissions:
