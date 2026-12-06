@@ -27,7 +27,8 @@ jobs:
       - run: python -m pip wheel --no-deps -w dist .
 
   action:
-    # Runs the composite action from this checkout on example files.
+    # Runs the composite action from this checkout on a valid example file.
+    # Failing files are covered by the unit tests, not here: a red check would stay on every PR.
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -40,10 +41,3 @@ jobs:
           files: examples/action/submission.csv
           contract: examples/action/contract.yaml
           check-name: ORI example (valid)
-      - name: Invalid file is reported but does not fail this job
-        uses: ./
-        with:
-          files: examples/action/submission_invalid.csv
-          contract: examples/action/contract.yaml
-          check-name: ORI example (invalid, expected)
-          fail-on-error: "false"
