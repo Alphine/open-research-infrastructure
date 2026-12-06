@@ -86,6 +86,10 @@ def main() -> None:
                 )
             )  # fmt: skip
             st.session_state["simulation"] = outcome
+            # What was simulated, so that "record" cannot name another file after the boxes change.
+            st.session_state["simulated"] = {
+                "competition": competition, "file": file, "score": score, "kaggle_dir": kaggle_dir,
+            }  # fmt: skip
     outcome = st.session_state.get("simulation")
     if isinstance(outcome, Outcome):
         if outcome.document is None:
@@ -100,17 +104,18 @@ def main() -> None:
                 _rank_card(result.get("rank"))
             with columns[2]:
                 _quota_card(result)
+            simulated = st.session_state.get("simulated", {})
             if (
-                competition
-                and result.get("valid")
+                simulated.get("competition")
+                and result.get("ready")
                 and st.button("I submitted this file: record it")
             ):
                 recorded = run_ori(
                     record_args(
-                        competition=competition,
-                        file=file,
-                        score=score or None,
-                        kaggle_dir=kaggle_dir,
+                        competition=simulated["competition"],
+                        file=simulated["file"],
+                        score=simulated["score"] or None,
+                        kaggle_dir=simulated["kaggle_dir"],
                     )
                 )
                 st.success("Recorded.") if recorded.ok else _error(recorded)

@@ -382,3 +382,33 @@ def test_simulate_bad_arguments_are_exit_2(extra: list[str]) -> None:
 
 def test_simulate_needs_exactly_one_contract_source() -> None:
     refused(kaggle("simulate", "--file", "good.csv", "--sample", "sample.csv"))
+
+
+def _damage_ledger(folder: Path) -> None:
+    set_quota("--total", "3")
+    record("good.csv", "--at", "2026-12-06T10:00:00+00:00")
+    ledger = folder / "ori-kaggle" / "demo" / "submissions.jsonl"
+    ledger.write_text(ledger.read_text(encoding="utf-8") + "{broken\n", encoding="utf-8")
+
+
+def test_damaged_ledger_still_shows_numbers_from_the_valid_lines(folder: Path) -> None:
+    _damage_ledger(folder)
+
+    result = kaggle("quota", "status", "--competition", "demo", "--now", NOW, "--json")
+
+    assert result.exit_code == 5
+    assert (doc(result)["used_total"], doc(result)["remaining_total"]) == (1, 2)
+    assert "line 2" in result.stderr
+
+
+def test_damaged_ledger_check_and_simulate_show_results_then_exit_5(folder: Path) -> None:
+    _damage_ledger(folder)
+
+    checked = kaggle(
+        "quota", "check", "--competition", "demo", "--file", "good.csv", "--now", NOW, "--json"
+    )
+    simulated = sim("--competition", "demo", "--now", NOW)
+
+    assert (checked.exit_code, doc(checked)["reasons"]) == (5, ["DUPLICATE_SUBMISSION"])
+    assert (simulated.exit_code, doc(simulated)["valid"]) == (5, True)
+    assert "line 2" in simulated.stderr

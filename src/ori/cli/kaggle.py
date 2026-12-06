@@ -19,7 +19,7 @@ from ori.cli.exit_codes import ExitCode
 from ori.cli.output import clean, emit, emit_json, report_lines
 from ori.cli.runs import _resolve as resolve_run
 from ori.domain.compare import parse_column
-from ori.domain.errors import InputError
+from ori.domain.errors import InputError, RunStoreError
 from ori.domain.kaggle import (
     CAVEAT,
     Direction,
@@ -208,6 +208,12 @@ def _status_lines(status: QuotaStatus) -> list[str]:
     return lines
 
 
+def _report_damage(view: QuotaView | None) -> None:
+    """After the output: what was shown counted the readable lines only (exit 5)."""
+    if view is not None and view.problems:
+        raise RunStoreError("cannot read the ledger: " + "; ".join(view.problems))
+
+
 def _read_quota_view(
     directory: str, slug: str, now: datetime, file: Path | None
 ) -> tuple[QuotaView, KaggleStore]:
@@ -305,6 +311,7 @@ def quota_status_command(
         )
     else:
         emit(_status_lines(view.status))
+    _report_damage(view)
 
 
 @quota_app.command("check", cls=OriCommand)
@@ -333,6 +340,7 @@ def quota_check(
         )
     else:
         emit(["OK to submit" if ok else "Do not submit", *[f"  {r.value}" for r in view.reasons]])
+    _report_damage(view)
     raise typer.Exit(ExitCode.OK if ok else ExitCode.INVALID_DATA)
 
 
@@ -411,4 +419,6 @@ def simulate_command(
             lines += ["", *_rank_lines(rank, source)]
         lines += ["", f"Ready to submit: {'yes' if result.ready else 'no'}"]
         emit(lines)
+    if result.valid:
+        _report_damage(view)
     raise typer.Exit(ExitCode.OK if result.valid else ExitCode.INVALID_DATA)

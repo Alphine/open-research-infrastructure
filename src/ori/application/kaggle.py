@@ -8,7 +8,7 @@ from pathlib import Path
 from ori.application.validate_table import validate_submission
 from ori.domain.compare import ColumnRef
 from ori.domain.contracts import SubmissionSpec
-from ori.domain.errors import InputError, RunStoreError
+from ori.domain.errors import InputError
 from ori.domain.issues import ValidationReport
 from ori.domain.kaggle import (
     Direction,
@@ -66,19 +66,20 @@ class QuotaView:
     status: QuotaStatus
     duplicate_of: SubmissionRecord | None
     reasons: tuple[KaggleCode, ...]
+    # Ledger lines that could not be read. The numbers count the lines that could.
+    problems: tuple[str, ...] = ()
 
 
 def quota_view(store: KaggleStore, slug: str, now: datetime, file: Path | None) -> QuotaView:
     """Read the ledger of ``slug`` and judge ``file`` against it."""
     quota = store.load_quota(slug)
     records, problems = store.read_records(slug)
-    if problems:
-        raise RunStoreError("cannot read " + "; ".join(problems))
     status = quota_status(quota, records, now)
     duplicate = None
     if file is not None:
         duplicate = find_duplicate(records, file_digest(file)[0])
-    return QuotaView(status, duplicate, check_submission(status, duplicate) if file else ())
+    reasons = check_submission(status, duplicate) if file else ()
+    return QuotaView(status, duplicate, reasons, tuple(problems))
 
 
 @dataclass(frozen=True)
