@@ -1,7 +1,7 @@
 # ORI — Open Research Infrastructure
 
 Local-first Python library and CLI: validate CSV files, record runs and externally observed scores, compare safely.
-Released: **0.1.0**. In progress: **0.2**. Python 3.11+. Package `src/ori`.
+Released: **0.2.0**. Python 3.11+. Package `src/ori`.
 
 ## Sources of truth (highest first)
 
