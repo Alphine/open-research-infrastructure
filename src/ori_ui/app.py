@@ -6,6 +6,7 @@ from ori_ui.data import (
     Outcome,
     as_table,
     compare_args,
+    recommend,
     record_args,
     run_ori,
     simulate_args,
@@ -14,10 +15,17 @@ from ori_ui.data import (
 
 def _error(outcome: Outcome) -> None:
     st.error(outcome.stderr or f"ori exited with code {outcome.code}")
+    if "no quota set" in outcome.stderr:
+        st.caption("Set the quota once for this competition, then press Simulate again:")
+        st.code(
+            "ori kaggle quota set --competition NAME --daily 5 --total 50 "
+            "--ends-at 2027-01-31T12:00:00+07:00 --kaggle-dir ori-kaggle",
+            language="bash",
+        )
 
 
 def _validation_card(result: dict[str, object]) -> None:
-    st.subheader("Validation")
+    st.markdown("##### Validation")
     validation = result.get("validation")
     issues = validation.get("issues", []) if isinstance(validation, dict) else []
     if result.get("valid"):
@@ -29,24 +37,26 @@ def _validation_card(result: dict[str, object]) -> None:
 
 
 def _rank_card(rank: object) -> None:
-    st.subheader("Estimated rank")
+    st.markdown("##### Estimated rank")
     if not isinstance(rank, dict):
         st.info("Give a leaderboard CSV and a score to see an estimate.")
         return
-    st.metric("Rank", f"{rank['rank']} of {rank['of']}", f"top {rank['percentile']}%")
+    st.metric(
+        "Rank", f"{rank['rank']} of {rank['of']}", f"top {rank['percentile']}%", delta_color="off"
+    )
     st.caption(str(rank["caveat"]))
 
 
 def _quota_card(result: dict[str, object]) -> None:
-    st.subheader("Quota")
+    st.markdown("##### Quota")
     quota = result.get("quota")
     if not isinstance(quota, dict):
         st.info("Give a competition name to see the quota.")
         return
     left, right = st.columns(2)
-    left.metric("Left today (UTC)", quota["remaining_today"])
+    left.metric("Today", quota["remaining_today"])
     right.metric(
-        "Left in total",
+        "Total",
         "no limit" if quota["remaining_total"] is None else quota["remaining_total"],
     )
     st.write(
@@ -58,21 +68,32 @@ def _quota_card(result: dict[str, object]) -> None:
         st.warning(str(reason))
 
 
+def _advice_card(result: dict[str, object]) -> None:
+    st.subheader("What to do next")
+    show = {"error": st.error, "warning": st.warning, "info": st.info, "success": st.success}
+    for item in recommend(result):
+        show[item.level](item.text)
+
+
 def main() -> None:
-    st.set_page_config(page_title="ORI - Kaggle", layout="wide")
+    st.set_page_config(page_title="ORI - Kaggle", page_icon=":material/fact_check:", layout="wide")
     st.title("ORI: dry run before you submit")
     st.caption("Everything runs on this computer. ORI never contacts Kaggle.")
-    with st.sidebar:
-        file = st.text_input("Submission CSV")
-        sample = st.text_input("Sample submission CSV")
-        contract = st.text_input("Contract (YAML)")
-        competition = st.text_input("Competition name (for quota)")
-        board = st.text_input("Leaderboard CSV (optional)")
-        score = st.text_input("Your score (optional)")
+    with st.sidebar, st.form("simulate"):
+        st.markdown("**Files**")
+        file = st.text_input("Submission CSV", help="The file you plan to upload.")
+        sample = st.text_input("Sample submission CSV", help="The competition's sample file.")
+        contract = st.text_input("Contract (YAML)", help="Rules the file must satisfy.")
+        st.markdown("**Score and leaderboard** (optional)")
+        board = st.text_input("Leaderboard CSV", help="Needs Rank, TeamName and Score columns.")
+        score = st.text_input("Your score")
         direction = st.selectbox("Better score is", ["higher", "lower"])
+        st.markdown("**Quota** (optional)")
+        competition = st.text_input("Competition name")
         kaggle_dir = st.text_input("Quota folder", value="ori-kaggle")
         runs_dir = st.text_input("Runs folder", value="ori-runs")
-        go = st.button("Simulate", type="primary")
+        go = st.form_submit_button("Simulate", type="primary", use_container_width=True)
+        st.caption("Press Simulate once: every box is read together.")
 
     if go:
         if not (file and sample and contract):
@@ -90,14 +111,18 @@ def main() -> None:
             st.session_state["simulated"] = {
                 "competition": competition, "file": file, "score": score, "kaggle_dir": kaggle_dir,
             }  # fmt: skip
-    outcome = st.session_state.get("simulation")
-    if isinstance(outcome, Outcome):
-        if outcome.document is None:
-            _error(outcome)
+    shown = st.session_state.get("simulation")
+    if isinstance(shown, Outcome):
+        if shown.document is None:
+            _error(shown)
         else:
-            result = outcome.document
-            st.markdown(f"**Ready to submit: {'yes' if result.get('ready') else 'no'}**")
-            columns = st.columns(3)
+            result = shown.document
+            if result.get("ready"):
+                st.success("Ready to submit", icon=":material/check_circle:")
+            else:
+                st.error("Not ready to submit", icon=":material/cancel:")
+            _advice_card(result)
+            columns = st.columns(3, border=True)
             with columns[0]:
                 _validation_card(result)
             with columns[1]:

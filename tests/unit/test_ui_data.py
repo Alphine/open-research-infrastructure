@@ -7,7 +7,14 @@ from pathlib import Path
 import pytest
 
 from ori_ui import __main__ as launcher
-from ori_ui.data import as_table, compare_args, record_args, run_ori, simulate_args
+from ori_ui.data import (
+    as_table,
+    compare_args,
+    recommend,
+    record_args,
+    run_ori,
+    simulate_args,
+)
 
 SRC = Path(__file__).resolve().parents[2] / "src"
 
@@ -115,3 +122,48 @@ def test_launcher_binds_to_this_computer_and_turns_statistics_off(
     assert command[:3] == [sys.executable, "-m", "streamlit"]
     assert command[command.index("--server.address") + 1] == "127.0.0.1"
     assert command[command.index("--browser.gatherUsageStats") + 1] == "false"
+
+
+def _simulation(**changes: object) -> dict[str, object]:
+    base: dict[str, object] = {
+        "valid": True,
+        "ready": True,
+        "validation": {"issues": []},
+        "duplicate_of": None,
+        "quota": None,
+        "rank": None,
+    }
+    return {**base, **changes}
+
+
+def test_recommend_explains_each_distinct_problem_once() -> None:
+    issues = [{"code": "OUT_OF_RANGE"}, {"code": "OUT_OF_RANGE"}, {"code": "ROW_COUNT"}]
+
+    advice = recommend(_simulation(valid=False, ready=False, validation={"issues": issues}))
+
+    assert [a.level for a in advice] == ["error", "error", "error"]
+    assert sum("OUT_OF_RANGE" in a.text for a in advice) == 1
+
+
+def test_recommend_warns_when_no_submission_is_left_today() -> None:
+    quota = {"remaining_today": 0, "remaining_total": 9, "resets_at": "T", "suggested_today": 0}
+
+    advice = recommend(_simulation(quota=quota))
+
+    assert any(a.level == "warning" and "No submissions left today" in a.text for a in advice)
+
+
+def test_recommend_reads_the_rank_percentile() -> None:
+    top = recommend(_simulation(rank={"percentile": 5, "beats_best": False}))
+    low = recommend(_simulation(rank={"percentile": 80, "beats_best": False}))
+
+    assert any("Top 10%" in a.text for a in top)
+    assert any("Below the median" in a.text for a in low)
+
+
+def test_recommend_asks_for_missing_inputs_when_ready() -> None:
+    texts = [a.text for a in recommend(_simulation())]
+
+    assert any("competition name" in t for t in texts)
+    assert any("leaderboard CSV" in t for t in texts)
+    assert texts[-1] == "The file is ready to submit."

@@ -98,3 +98,107 @@ def as_table(document: dict[str, object]) -> list[dict[str, object]]:
             row.update(zip(names, values, strict=False))
         rows.append(row)
     return rows
+
+
+@dataclass(frozen=True)
+class Advice:
+    """One recommendation. ``level`` is ``error``, ``warning``, ``info`` or ``success``."""
+
+    level: str
+    text: str
+
+
+_FIXES = {
+    "ID_SET_MISMATCH": "Make the id column hold exactly the IDs of the sample submission.",
+    "OUT_OF_RANGE": "Clip or rescale the values into the range the contract allows.",
+    "ROW_COUNT": "Check that the file has the number of rows the contract expects.",
+}
+
+
+def _number(value: object) -> float | None:
+    return float(value) if isinstance(value, int | float) and not isinstance(value, bool) else None
+
+
+def recommend(result: dict[str, object]) -> list[Advice]:
+    """Plain-language next steps from a ``kaggle simulate`` document. Pacing advice only."""
+    advice: list[Advice] = []
+    validation = result.get("validation")
+    issues = validation.get("issues") if isinstance(validation, dict) else None
+    if not result.get("valid"):
+        seen: set[str] = set()
+        for issue in issues if isinstance(issues, list) else []:
+            code = issue.get("code") if isinstance(issue, dict) else None
+            if isinstance(code, str) and code not in seen:
+                seen.add(code)
+                fix = _FIXES.get(code, "Read the message in the table and fix that column.")
+                advice.append(Advice("error", f"{code}: {fix}"))
+        advice.append(Advice("error", "Fix these before you submit."))
+        return advice
+
+    if result.get("duplicate_of"):
+        advice.append(Advice("warning", "This file is identical to one you already recorded."))
+    quota = result.get("quota")
+    if isinstance(quota, dict):
+        today = _number(quota.get("remaining_today"))
+        total = _number(quota.get("remaining_total"))
+        if today == 0:
+            advice.append(
+                Advice("warning", f"No submissions left today. Wait for {quota.get('resets_at')}.")
+            )
+        elif total is not None and total <= 3:
+            advice.append(
+                Advice(
+                    "warning",
+                    f"Only {int(total)} submissions left in total: keep them for tested ideas.",
+                )
+            )
+        elif result.get("ready"):
+            advice.append(
+                Advice(
+                    "info",
+                    f"Pace yourself: about {quota.get('suggested_today')} submissions today.",
+                )
+            )
+    else:
+        advice.append(
+            Advice("info", "Add the competition name to see how many submissions you have left.")
+        )
+
+    rank = result.get("rank")
+    if isinstance(rank, dict):
+        if rank.get("beats_best"):
+            advice.append(
+                Advice(
+                    "success",
+                    "Beats the snapshot's best. Check the metric before you trust it.",
+                )
+            )
+        else:
+            percentile = _number(rank.get("percentile"))
+            if percentile is not None and percentile <= 10:
+                advice.append(
+                    Advice(
+                        "success", "Top 10% of the snapshot: spend time on a safe final selection."
+                    )
+                )
+            elif percentile is not None and percentile > 50:
+                advice.append(
+                    Advice(
+                        "info",
+                        "Below the median: try a bigger change (features, model) before tuning.",
+                    )
+                )
+            else:
+                advice.append(
+                    Advice(
+                        "info",
+                        "Mid table: small, one-at-a-time experiments are the best next step.",
+                    )
+                )
+    else:
+        advice.append(
+            Advice("info", "Add a leaderboard CSV and your score to see where this would land.")
+        )
+    if result.get("ready"):
+        advice.append(Advice("success", "The file is ready to submit."))
+    return advice
