@@ -10,6 +10,7 @@ from ori import __version__
 from ori.application.validate_table import validate_dataset, validate_submission
 from ori.cli.commands import JsonOption, OriCommand
 from ori.cli.exit_codes import ExitCode, OriGroup
+from ori.cli.kaggle import kaggle_app
 from ori.cli.output import emit, emit_json, report_lines
 from ori.cli.runs import runs_app
 from ori.domain.errors import InputError
@@ -28,6 +29,7 @@ submission_app = typer.Typer(no_args_is_help=True)
 app.add_typer(dataset_app, name="dataset", help="Check dataset files.")
 app.add_typer(submission_app, name="submission", help="Check submission files.")
 app.add_typer(runs_app, name="runs", help="Record runs and external results.")
+app.add_typer(kaggle_app, name="kaggle", help="Leaderboard rank, quota and dry runs.")
 
 ConfigOption = Annotated[
     str, typer.Option("--config", metavar="PATH", help="Project manifest (YAML).")

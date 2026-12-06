@@ -28,3 +28,13 @@ class UnknownColumnError(InputError):
 
 class RunStoreError(OriError):
     """The run store cannot be read or written, or a record is corrupt."""
+
+
+class DataError(OriError):
+    """A file the user supplied has errors that stop the command (exit code 3).
+
+    ``code`` is a stable issue code; the message never holds file content.
+    """
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(f"{code}: {message}")

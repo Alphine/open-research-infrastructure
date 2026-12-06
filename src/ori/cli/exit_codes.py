@@ -11,7 +11,7 @@ from typing import Any, NoReturn
 from typer.core import TyperGroup
 
 from ori.cli.output import discard, emit, is_closed_pipe
-from ori.domain.errors import InputError, RunStoreError
+from ori.domain.errors import DataError, InputError, RunStoreError
 
 
 class ExitCode(IntEnum):
@@ -48,6 +48,9 @@ def _report(error: Exception) -> ExitCode:
     if isinstance(error, RunStoreError):
         emit([f"Error: {error}"], err=True)
         return ExitCode.RUN_STORE
+    if isinstance(error, DataError):
+        emit([f"Error: {error}"], err=True)
+        return ExitCode.INVALID_DATA
 
     # Usage errors of the argument parser. Matched by shape: Typer may bundle its own click.
     format_message = getattr(error, "format_message", None)

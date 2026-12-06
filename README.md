@@ -59,6 +59,27 @@ ori runs show latest
 Records are kept in `./ori-runs`. A correction is a new annotation: the last value of each
 (source, metric) is the current one, and `ori runs show latest --history` shows them all.
 
+## Kaggle: dry run, rank estimate, quota
+
+ORI never contacts Kaggle. It works on files you give it and on what you tell it.
+
+```bash
+ori kaggle quota set --competition titanic --daily 5 --total 100 --ends-at 2027-01-31T00:00:00+00:00
+ori kaggle simulate --file sub.csv --sample sample_submission.csv --contract contract.yaml --competition titanic --board leaderboard.csv --score 0.81
+ori kaggle quota record --competition titanic --file sub.csv --score 0.81   # after you submit
+ori kaggle quota status --competition titanic
+```
+
+- `simulate` validates the file against your contract and the sample's IDs, then shows quota,
+  a warning if the same file content was already recorded, and an estimated rank. It writes nothing.
+- The rank is an **estimate against a public snapshot** (the CSV you downloaded). It is not the
+  private score, and ORI does not check that your score used the competition metric. A local CV
+  score is not comparable with a leaderboard score.
+- The quota ledger holds only what you record. It counts per UTC day (resets at 00:00 UTC). Check
+  the competition page for its real limit. `--failed` records a submission that did not use quota.
+- `python -m ori_ui` opens a local page with the same cards (needs `pip install ".[ui]"`). It runs
+  only `python -m ori ... --json` and listens on 127.0.0.1.
+
 ## Commands
 
 | Command | Arguments |
@@ -71,6 +92,9 @@ Records are kept in `./ori-runs`. A correction is a new annotation: the last val
 | `ori runs annotate` | `RUN --source TEXT [--metric NAME=VALUE]... [--observed-at ISO8601] [--note TEXT]` |
 | `ori runs list` | |
 | `ori runs show` | `RUN [--history]` |
+| `ori kaggle rank` | `--board PATH (--score VALUE \| --run RUN --metric [SOURCE:]NAME) [--direction higher\|lower] [--score-column NAME]` |
+| `ori kaggle simulate` | `--file PATH --sample PATH (--contract PATH \| --config PATH) [--board PATH ...] [--competition SLUG]` |
+| `ori kaggle quota set\|record\|status\|check` | `--competition SLUG ...`; see the spec |
 
 All except `version` accept `--json`. `runs` commands accept `--runs-dir PATH`. `RUN` is a run ID
 or `latest`. Giving an option twice is an error, except `--metric`.

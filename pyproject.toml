@@ -14,6 +14,7 @@ authors = [{ name = "Abu Kayyisah Basyid" }]
 dependencies = ["typer>=0.26", "pydantic>=2", "pyyaml"]
 
 [project.optional-dependencies]
+ui = ["streamlit>=1.40"]
 dev = ["pytest", "pytest-cov", "ruff", "mypy", "types-PyYAML"]
 
 [project.scripts]
@@ -27,7 +28,7 @@ path = "src/ori/__init__.py"
 exclude = ["/.claude", "/.superpowers"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/ori"]
+packages = ["src/ori", "src/ori_ui"]
 
 [tool.ruff]
 line-length = 100
@@ -45,6 +46,11 @@ select = ["E", "F", "W", "I", "UP", "B", "S", "SIM", "PTH", "RUF"]
 [tool.mypy]
 python_version = "3.11"
 strict = true
+
+[[tool.mypy.overrides]]
+# The front end needs the optional ui extra; dev installs may lack it.
+module = ["streamlit", "streamlit.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
