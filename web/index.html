@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ORI — Open Research Infrastructure · live demo</title>
+  <meta name="description" content="Check a submission CSV against a contract and dry-run a Kaggle submission with the real ORI CLI. Nothing is stored.">
+  <meta name="theme-color" content="#0a1020">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=1">
+  <script src="app.js?v=1" defer></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="./" aria-label="ORI">
+      <img src="favicon.svg" alt="" width="28" height="28">
+      <span>ORI</span><small data-t="tagline">Open Research Infrastructure</small>
+    </a>
+    <nav class="links">
+      <a href="https://github.com/Alphine/open-research-infrastructure" rel="noopener">GitHub</a>
+      <a href="https://basyid.dev/#/neptunus" data-t="home">basyid.dev</a>
+      <div class="lang" role="group" aria-label="Language / Bahasa">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="id" aria-pressed="false">ID</button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="intro">
+      <h1 data-t="h1">Check a submission before you upload it.</h1>
+      <p class="lead" data-t="lead">ORI validates a submission CSV against a contract, checks it against the sample file, and estimates your rank from a leaderboard snapshot. This demo runs the real ORI command line on the server in a temporary folder that is deleted right after. Nothing is stored.</p>
+    </section>
+
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tab-validate" aria-controls="pane" aria-selected="true" data-mode="validate" data-t="tab_validate">Check a submission</button>
+      <button type="button" role="tab" id="tab-simulate" aria-controls="pane" aria-selected="false" data-mode="simulate" data-t="tab_simulate">Kaggle dry run</button>
+    </div>
+
+    <form id="pane" class="pane" role="tabpanel" novalidate>
+      <div class="examples">
+        <span data-t="examples">Examples:</span>
+        <button type="button" class="chip" data-example="good" data-t="ex_good">valid file</button>
+        <button type="button" class="chip" data-example="bad" data-t="ex_bad">file with errors</button>
+        <button type="button" class="chip" data-example="clear" data-t="ex_clear">clear</button>
+      </div>
+
+      <div class="grid">
+        <div class="field" data-for="submission">
+          <label for="f-submission"><b data-t="f_submission">Submission CSV</b> <i data-t="req">required</i></label>
+          <textarea id="f-submission" rows="7" spellcheck="false" placeholder="id,prediction&#10;1,0.2"></textarea>
+          <div class="fileline"><input type="file" accept=".csv,text/csv,text/plain" data-target="submission" aria-label="Submission CSV file"><span class="size"></span></div>
+        </div>
+        <div class="field" data-for="contract">
+          <label for="f-contract"><b data-t="f_contract">Contract (YAML)</b> <i data-t="req">required</i></label>
+          <textarea id="f-contract" rows="7" spellcheck="false" placeholder='schema_version: "1.0"'></textarea>
+          <div class="fileline"><input type="file" accept=".yaml,.yml,text/plain" data-target="contract" aria-label="Contract YAML file"><span class="size"></span></div>
+        </div>
+        <div class="field" data-for="reference" data-mode="validate">
+          <label for="f-reference"><b data-t="f_reference">Reference CSV</b> <i data-t="opt">optional</i></label>
+          <textarea id="f-reference" rows="5" spellcheck="false" placeholder="id,prediction"></textarea>
+          <div class="fileline"><input type="file" accept=".csv,text/csv,text/plain" data-target="reference" aria-label="Reference CSV file"><span class="size"></span></div>
+          <p class="hint" data-t="h_reference">Usually the sample submission: ORI checks that the IDs match.</p>
+        </div>
+        <div class="field" data-for="sample" data-mode="simulate">
+          <label for="f-sample"><b data-t="f_sample">Sample submission CSV</b> <i data-t="req">required</i></label>
+          <textarea id="f-sample" rows="5" spellcheck="false" placeholder="id,prediction"></textarea>
+          <div class="fileline"><input type="file" accept=".csv,text/csv,text/plain" data-target="sample" aria-label="Sample submission CSV file"><span class="size"></span></div>
+        </div>
+        <div class="field" data-for="board" data-mode="simulate">
+          <label for="f-board"><b data-t="f_board">Leaderboard snapshot CSV</b> <i data-t="opt">optional</i></label>
+          <textarea id="f-board" rows="5" spellcheck="false" placeholder="Rank,TeamName,Score"></textarea>
+          <div class="fileline"><input type="file" accept=".csv,text/csv,text/plain" data-target="board" aria-label="Leaderboard CSV file"><span class="size"></span></div>
+          <div class="row">
+            <label class="inline"><span data-t="f_score">Your score</span> <input id="f-score" type="text" inputmode="decimal" placeholder="0.81" autocomplete="off"></label>
+            <label class="inline"><span data-t="f_direction">Better is</span>
+              <select id="f-direction"><option value="higher" data-t="higher">higher</option><option value="lower" data-t="lower">lower</option></select>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="submit" class="btn primary" id="run" data-t="run">Run ORI</button>
+        <span id="status" class="muted" role="status" aria-live="polite"></span>
+      </div>
+    </form>
+
+    <section id="out" class="out" aria-live="polite" hidden></section>
+
+    <section class="about">
+      <h2 data-t="about_h">About ORI</h2>
+      <p data-t="about_p">Open Research Infrastructure is a local-first Python CLI: validate CSV files, record what produced each score, and compare runs without fooling yourself. It needs no account and makes no network requests. Install it from the repository and run <code>ori --help</code>.</p>
+      <pre><code>python -m pip install .
+ori submission validate --file submission.csv --contract contract.yaml
+ori kaggle simulate --file sub.csv --sample sample_submission.csv --contract contract.yaml</code></pre>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>ORI · Apache-2.0</span>
+    <span data-t="foot">Demo limits: 2 MB per CSV, 15 s per run. Files are deleted after each run.</span>
+  </footer>
+</body>
+</html>

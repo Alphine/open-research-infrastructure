@@ -3,6 +3,9 @@
 Check your submission files, record what produced each score, and compare runs
 without fooling yourself. Local, file-based, no account.
 
+**Live demo: [basyid.dev/ori](https://basyid.dev/ori/)**: check a submission and dry-run a Kaggle
+submission in your browser with the real CLI. Nothing is stored.
+
 **Status:** 0.1.0. It validates CSV files and records runs and external scores.
 Comparing runs and reports are not in 0.1. CI tests Python 3.11 and the newest 3.x on Linux, macOS,
 and Windows.
@@ -154,6 +157,15 @@ on standard error.
 - Everything in an annotation is **self-reported**. ORI does not check it.
 - A registered run captures no parameters, seed, code, datasets, environment, or artifacts.
 - Do not put secrets in names or notes. ORI warns about a few common prefixes and saves anyway.
+
+## Web demo
+
+[basyid.dev/ori](https://basyid.dev/ori/) is a light front end (plain HTML, CSS and JavaScript, no build)
+for two commands: `ori submission validate` and `ori kaggle simulate`. The page sends what you paste to a
+small PHP endpoint that runs `python -m ori ... --json` in a temporary folder, returns the JSON, and deletes
+the folder. Quota and run history are not in the demo because they keep state. Source, limits and install
+steps: [`web/`](web/README.md). The Streamlit page (`python -m ori_ui`) remains the local front end; it reads
+paths on its own machine, so do not expose it on a public server.
 
 ## GitHub Action
 
