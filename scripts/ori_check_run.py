@@ -165,6 +165,16 @@ def count_issues(reports: Sequence[Report]) -> tuple[int, int]:
     return errors, warnings
 
 
+def next_steps(report: Report) -> list[str]:
+    """Plain-language fixes for an invalid file; the same advice the ``ori_ui`` page shows."""
+    if report.get("valid") is True:
+        return []
+    from ori_ui.data import recommend  # installed together with ORI by action.yml
+
+    simulated: dict[str, object] = {"valid": False, "validation": {"issues": _issues(report)}}
+    return [clean(item.text) for item in recommend(simulated)]
+
+
 def render_summary(reports: Sequence[Report]) -> str:
     """Markdown for the Check Run and for ``GITHUB_STEP_SUMMARY``."""
     errors, warnings = count_issues(reports)
@@ -182,6 +192,9 @@ def render_summary(reports: Sequence[Report]) -> str:
         if not issues:
             lines.append("")
             continue
+        steps = next_steps(report)
+        if steps:
+            lines += ["", "**What to do next**", *[f"- {step}" for step in steps]]
         lines += ["", "| Severity | Code | Column | Count | Rows | Message |"]
         lines.append("|---|---|---|---|---|---|")
         for issue in issues:
@@ -276,12 +289,12 @@ def http_send(request: urllib.request.Request) -> bytes:
     return data
 
 
-def call_api(
-    method: str, url: str, token: str, body: Mapping[str, object], send: Opener
-) -> dict[str, object]:
-    request = urllib.request.Request(  # noqa: S310 - https checked in api_base
+def _request(
+    method: str, url: str, token: str, body: Mapping[str, object] | None
+) -> urllib.request.Request:
+    return urllib.request.Request(  # noqa: S310 - https checked in api_base
         url,
-        data=json.dumps(body).encode("utf-8"),
+        data=None if body is None else json.dumps(body).encode("utf-8"),
         method=method,
         headers={
             "Authorization": f"Bearer {token}",
@@ -291,7 +304,12 @@ def call_api(
             "User-Agent": "ori-check-run-action",
         },
     )
-    parsed = json.loads(send(request) or b"{}")
+
+
+def call_api(
+    method: str, url: str, token: str, body: Mapping[str, object], send: Opener
+) -> dict[str, object]:
+    parsed = json.loads(send(_request(method, url, token, body)) or b"{}")
     return parsed if isinstance(parsed, dict) else {}
 
 
@@ -328,6 +346,71 @@ def publish_check_run(
     return run_id
 
 
+COMMENT_MARKER = "<!-- ori-check -->"
+COMMENT_LIMIT = 60_000
+
+
+def pull_number(event: Mapping[str, object] | None) -> int | None:
+    """The PR number when the workflow runs for a pull request, else None."""
+    pull = (event or {}).get("pull_request")
+    number = pull.get("number") if isinstance(pull, dict) else None
+    return number if isinstance(number, int) and not isinstance(number, bool) else None
+
+
+def build_comment(reports: Sequence[Report]) -> str:
+    """The sticky comment: the summary under a hidden marker so it can be found and updated."""
+    body = f"{COMMENT_MARKER}\n{render_summary(reports)}"
+    return body if len(body) <= COMMENT_LIMIT else body[:COMMENT_LIMIT] + "\n\n_Truncated._"
+
+
+def upsert_comment(
+    reports: Sequence[Report],
+    *,
+    repository: str,
+    number: int,
+    token: str,
+    api: str,
+    send: Opener = http_send,
+) -> str:
+    """Create the sticky comment or update the one a previous run left. Returns the action."""
+    base = f"{api}/repos/{repository}/issues"
+    existing = json.loads(
+        send(_request("GET", f"{base}/{number}/comments?per_page=100", token, None)) or b"[]"
+    )
+    mine = next(
+        (
+            c
+            for c in existing if isinstance(c, dict)
+            and isinstance(c.get("body"), str)
+            and str(c["body"]).startswith(COMMENT_MARKER)
+            and isinstance(c.get("id"), int)
+        ),
+        None,
+    )  # fmt: skip
+    body = {"body": build_comment(reports)}
+    if mine is None:
+        call_api("POST", f"{base}/{number}/comments", token, body, send)
+        return "created"
+    call_api("PATCH", f"{base}/comments/{mine['id']}", token, body, send)
+    return "updated"
+
+
+def write_outputs(path: str | None, reports: Sequence[Report], check_run_id: int | None) -> None:
+    """Step outputs for later steps: ``valid``, ``errors``, ``warnings``, ``check-run-id``."""
+    if not path:
+        return
+    errors, warnings = count_issues(reports)
+    values = {
+        "valid": str(conclusion_for(reports) != "failure").lower(),
+        "errors": str(errors),
+        "warnings": str(warnings),
+        "check-run-id": "" if check_run_id is None else str(check_run_id),
+    }
+    with Path(path).open("a", encoding="utf-8", newline="\n") as handle:
+        for key, value in values.items():
+            handle.write(f"{key}={value}\n")
+
+
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--files", required=True, help="newline-separated paths or globs")
@@ -335,6 +418,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser.add_argument("--reference", default="")
     parser.add_argument("--check-name", default="ORI submission")
     parser.add_argument("--fail-on-error", default="true", choices=["true", "false"])
+    parser.add_argument("--comment", default="true", choices=["true", "false"])
     parser.add_argument("--dry-run", action="store_true", help="never call the GitHub API")
     return parser.parse_args(argv)
 
@@ -367,8 +451,9 @@ def main(argv: Sequence[str], env: Mapping[str, str], send: Opener = http_send) 
         if event_path and Path(event_path).is_file():
             loaded = json.loads(Path(event_path).read_text(encoding="utf-8"))
             event = loaded if isinstance(loaded, dict) else None
+        check_run_id: int | None = None
         try:
-            publish_check_run(
+            check_run_id = publish_check_run(
                 reports,
                 repository=repository,
                 name=args.check_name,
@@ -377,6 +462,23 @@ def main(argv: Sequence[str], env: Mapping[str, str], send: Opener = http_send) 
                 api=api_base(env),
                 send=send,
             )
+            number = pull_number(event)
+            if args.comment == "true" and number is not None:
+                try:
+                    upsert_comment(
+                        reports,
+                        repository=repository,
+                        number=number,
+                        token=token,
+                        api=api_base(env),
+                        send=send,
+                    )
+                except urllib.error.HTTPError as error:
+                    error.close()
+                    print(
+                        f"::warning::Could not write the PR comment (HTTP {error.code}); "
+                        "give the job 'pull-requests: write' to enable it."
+                    )
         except urllib.error.HTTPError as error:
             error.close()
             # A fork PR's token is read-only (403): fall back to workflow commands.
@@ -389,7 +491,9 @@ def main(argv: Sequence[str], env: Mapping[str, str], send: Opener = http_send) 
     else:
         for line in workflow_commands(build_annotations(reports)):
             print(line)
+        check_run_id = None
 
+    write_outputs(env.get("GITHUB_OUTPUT"), reports, check_run_id)
     failed = conclusion_for(reports) == "failure"
     return 1 if failed and args.fail_on_error == "true" else 0
 
