@@ -378,6 +378,7 @@ def main(argv: Sequence[str], env: Mapping[str, str], send: Opener = http_send) 
                 send=send,
             )
         except urllib.error.HTTPError as error:
+            error.close()
             # A fork PR's token is read-only (403): fall back to workflow commands.
             print(
                 f"::warning::Could not create the Check Run (HTTP {error.code}); "

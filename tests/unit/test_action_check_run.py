@@ -1,5 +1,6 @@
 """The Action helper builds Check Run payloads offline; the API is a fake."""
 
+import io
 import json
 import sys
 import urllib.error
@@ -216,7 +217,7 @@ def test_main_falls_back_to_workflow_commands_on_http_403(
     (tmp_path / "s.csv").write_text("id\n1\n", encoding="utf-8")
 
     def deny(request: urllib.request.Request) -> bytes:
-        raise urllib.error.HTTPError(request.full_url, 403, "Forbidden", {}, None)  # type: ignore[arg-type]
+        raise urllib.error.HTTPError(request.full_url, 403, "Forbidden", {}, io.BytesIO(b""))  # type: ignore[arg-type]
 
     env = {
         "GITHUB_WORKSPACE": str(tmp_path),
