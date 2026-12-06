@@ -6,8 +6,8 @@ pushed. Next: T2. User chose exit 5 when damage hides a column (done); minor: `-
 ## Kaggle companion (branch `feat/kaggle-leaderboard`, spec `docs/specs/0.3-kaggle.md`)
 - K1-K5 built: `ori kaggle rank|simulate|quota *`, `src/ori_ui` (extra `[ui]`), journey K, isolation test.
 - Independent of 0.2 T2-T4 (own SHA-256 in the ledger). Not a release; no version bump, no tag.
-- Not verified: the Streamlit page itself (`ori_ui/app.py`) was never run; Streamlit is not installed here.
-  `ori_ui/data.py` and the launcher are tested. mypy ignores missing `streamlit` imports (override).
+- Streamlit 1.68 page run once with `streamlit.testing.AppTest` in a scratch venv (valid file, rank 2 of 2, no errors).
+  Not in CI: `ori_ui/app.py` has no automated test. mypy ignores missing `streamlit` imports (override).
 
 ## Spec §7 evidence (2026-11-28)
 - Journeys A and C e2e pass in CI: Linux, macOS, Windows, Python 3.11 and 3.x (run 46162045845, `84bd0d8`).
