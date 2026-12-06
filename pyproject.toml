@@ -41,6 +41,7 @@ select = ["E", "F", "W", "I", "UP", "B", "S", "SIM", "PTH", "RUF"]
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S603"]
 "scripts/check.py" = ["S603"]
+"tests/unit/test_action_check_run.py" = ["E402"]
 
 [tool.mypy]
 python_version = "3.11"

@@ -1,0 +1,59 @@
+name: "ORI submission check"
+description: >-
+  Validate CSV submission files with ORI and report the result as a GitHub Check Run with
+  annotations on the rows that fail.
+author: "Alphine"
+branding:
+  icon: check-circle
+  color: green
+
+inputs:
+  files:
+    description: "Submission CSV paths or globs, one per line, relative to the workspace."
+    required: true
+  contract:
+    description: "Path to the ORI contract YAML that describes a valid submission."
+    required: true
+  reference:
+    description: "Optional reference CSV (for example sample_submission.csv) to compare IDs with."
+    required: false
+    default: ""
+  check-name:
+    description: "Name of the Check Run."
+    required: false
+    default: "ORI submission"
+  fail-on-error:
+    description: "Fail the step when a file is invalid: 'true' or 'false'."
+    required: false
+    default: "true"
+  token:
+    description: "Token used to create the Check Run. Needs 'checks: write'."
+    required: false
+    default: ${{ github.token }}
+  python-version:
+    description: "Python version for ORI (3.11 or newer)."
+    required: false
+    default: "3.12"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+    - name: Install ORI from this action's own checkout
+      shell: bash
+      run: python -m pip install --disable-pip-version-check "$GITHUB_ACTION_PATH"
+    - name: Validate and report
+      shell: bash
+      env:
+        ORI_GITHUB_TOKEN: ${{ inputs.token }}
+        ORI_FILES: ${{ inputs.files }}
+        ORI_CONTRACT: ${{ inputs.contract }}
+        ORI_REFERENCE: ${{ inputs.reference }}
+        ORI_CHECK_NAME: ${{ inputs.check-name }}
+        ORI_FAIL_ON_ERROR: ${{ inputs.fail-on-error }}
+      run: >-
+        python "$GITHUB_ACTION_PATH/scripts/ori_check_run.py"
+        --files "$ORI_FILES" --contract "$ORI_CONTRACT" --reference "$ORI_REFERENCE"
+        --check-name "$ORI_CHECK_NAME" --fail-on-error "$ORI_FAIL_ON_ERROR"

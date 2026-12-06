@@ -1,0 +1,7 @@
+schema_version: "1.0"
+submission:
+  id_column: id
+  columns:
+    id: {type: int, nullable: false}
+    prediction: {type: float, nullable: false, min: 0, max: 1}
+  rows: {exact: 3}
